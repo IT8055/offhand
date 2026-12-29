@@ -1,5 +1,6 @@
 import { html, render, useState, useEffect, useRef, useMemo, useCallback } from '/vendor/preact-htm.js';
 import { api, cls, Icon, Modal, toast, Toasts, setKey } from '/ui.js';
+import { slotsOf } from '/controls.js';
 import { Stage } from '/stage.js';
 import { Library } from '/library.js';
 import { ButtonInspector, DialInspector, PageInspector, ScreenInspector } from '/inspector.js';
@@ -7,6 +8,26 @@ import { AboutDialog, ConnectDialog, ImportDialog, NewScreenDialog, SettingsDial
 
 const clone = value => JSON.parse(JSON.stringify(value));
 export const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, '0')).join('');
+
+/**
+ * Puts a control, or nothing, at a place in a page of buttons and keeps the page the same size: a big control uses up
+ * empty slots, and taking one away gives them back. Returns where it ended up, or -1 when there is no room.
+ */
+export function putButton(buttons, index, control) {
+  let more = slotsOf(control) - slotsOf(buttons[index]);
+  const empty = buttons.filter((b, i) => !b && i !== index).length;
+  if (more > empty) return -1;
+  buttons[index] = control;
+  for (; more < 0; more++) buttons.splice(index + 1, 0, null);
+  for (; more > 0; more--) {
+    // The empty slots after it first, so everything before it stays where it is.
+    let at = buttons.indexOf(null, index + 1);
+    if (at < 0) at = buttons.lastIndexOf(null, index - 1);
+    buttons.splice(at, 1);
+    if (at < index) index--;
+  }
+  return index;
+}
 
 function App() {
   const [data, setData] = useState(null);
@@ -141,6 +162,13 @@ function App() {
     setTab(at.kind.startsWith('p') || at.kind === 'dialPage' || slotOf(screen, at)?.[at.index] ? 'selected' : 'actions');
   }
 
+  /** Says that a page of buttons is full, and offers to make room. */
+  function noRoom(text, pageId, more) {
+    const slots = Math.min(60, Math.ceil((screen.pages.find(p => p.id === pageId).slots + more) / 4) * 4);
+    const add = slots - screen.pages.find(p => p.id === pageId).slots;
+    toast(text, true, add < more ? null : { label: `Add ${add} slots`, run: () => edit(s => { const p = s.pages.find(x => x.id === pageId); p.slots += add; p.buttons.push(...Array(add).fill(null)); }) });
+  }
+
   function place(item, kind, at) {
     let target = at;
     if (!target) {
@@ -150,7 +178,8 @@ function App() {
         const owner = kind === 'button' ? page : dialPage;
         if (!owner || owner.dynamic) return toast(kind === 'dial' ? 'Add a page of dials first.' : 'This page fills itself. Choose another page.', true);
         const free = (kind === 'button' ? owner.buttons : owner.dials).indexOf(null);
-        if (free < 0) return toast('This page is full. Drag onto a button to replace it, or add a page.', true);
+        if (free < 0 && kind === 'button') return noRoom('This page is full. Drag onto a button to replace it, or make room.', owner.id, slotsOf(item));
+        if (free < 0) return toast('This page is full. Drag onto a dial to replace it, or add a page.', true);
         target = { kind, pageId: owner.id, index: free };
       }
     }
@@ -158,23 +187,50 @@ function App() {
     const control = { ...clone(rest), id: newId(), icon: rest.icon && !rest.icon.includes(':') ? 'lucide:' + rest.icon : rest.icon };
     if (bare) { delete control.icon; if (['cpu', 'ram', 'battery', 'clock', 'date', 'week', 'stopwatch'].includes(control.widget)) delete control.label; }
     if (kind === 'dial') control.speed ??= 1;
-    edit(s => { slotOf(s, target)[target.index] = control; });
+    if (control.options) control.options = control.options.map(o => ({ ...o, id: newId() }));
+    if (kind === 'button') {
+      // Big controls get smaller when the page has less room.
+      const list = clone(slotOf(screen, target));
+      const room = list.filter(b => !b).length + (list[target.index] ? slotsOf(list[target.index]) : 0);
+      while (slotsOf(control) > room) { if ((control.tall ?? 1) > 1) control.tall--; else control.wide--; }
+      if (control.wide === 1) delete control.wide;
+      if (control.tall === 1) delete control.tall;
+      target = { ...target, index: putButton(list, target.index, control) };
+      edit(s => { s.pages.find(p => p.id === target.pageId).buttons = list; });
+    } else edit(s => { slotOf(s, target)[target.index] = control; });
     setPicked(target);
     setTab('selected');
   }
 
   function move(from, to) {
     if (from.kind !== to.kind || (from.pageId === to.pageId && from.index === to.index)) return;
+    const a = clone(slotOf(screen, from)), b = from.pageId === to.pageId ? a : clone(slotOf(screen, to));
+    let index = to.index;
+    if (a === b || from.kind === 'dial') [a[from.index], b[to.index]] = [b[to.index], a[from.index]];
+    else {
+      const moved = a[from.index], back = b[to.index];
+      index = putButton(b, to.index, moved);
+      if (index < 0 || putButton(a, from.index, back) < 0) return toast('There is not enough room for that on the page.', true);
+    }
     edit(s => {
-      const a = slotOf(s, from), b = slotOf(s, to);
-      [a[from.index], b[to.index]] = [b[to.index], a[from.index]];
+      const put = (at, list) => { if (at.kind === 'button') s.pages.find(p => p.id === at.pageId).buttons = list; else s.dialPages.find(p => p.id === at.pageId).dials = list; };
+      put(from, a);
+      put(to, b);
     });
-    setPicked(to);
+    setPicked({ ...to, index });
     setTab('selected');
   }
 
   const changeControl = change => edit(s => change(slotOf(s, picked)[picked.index]));
-  const clearControl = () => { edit(s => { slotOf(s, picked)[picked.index] = null; }); setTab('actions'); };
+  const clearControl = () => { edit(s => { if (picked.kind === 'button') putButton(slotOf(s, picked), picked.index, null); else slotOf(s, picked)[picked.index] = null; }); setTab('actions'); };
+  function resizeControl(wide, tall) {
+    const list = clone(slotOf(screen, picked));
+    const next = { ...list[picked.index], wide: wide > 1 ? wide : undefined, tall: tall > 1 ? tall : undefined };
+    const index = putButton(list, picked.index, next);
+    if (index < 0) return noRoom('There is not enough room on this page.', picked.pageId, slotsOf(next) - slotsOf(current) - list.filter(b => !b).length);
+    edit(s => { s.pages.find(p => p.id === picked.pageId).buttons = list; });
+    setPicked({ ...picked, index });
+  }
 
   // Always the handler of the latest redraw, so a fast key press acts on what is selected now.
   onKey.current = e => {
@@ -289,11 +345,11 @@ function App() {
         ${screen && html`
           <div class="side-tabs" role="tablist">
             <button role="tab" aria-selected=${tab === 'actions'} onClick=${() => setTab('actions')}>Actions</button>
-            <button role="tab" aria-selected=${tab === 'selected'} onClick=${() => setTab('selected')}>${current ? (picked.kind === 'dial' ? 'Dial' : 'Button') : picked?.kind === 'page' || picked?.kind === 'dialPage' ? 'Page' : 'Screen'}</button>
+            <button role="tab" aria-selected=${tab === 'selected'} onClick=${() => setTab('selected')}>${current ? (picked.kind === 'dial' ? 'Dial' : { slider: 'Slider', stepper: 'Stepper', picker: 'Picker', color: 'Colour', pad: 'Trackpad' }[current.kind] ?? 'Button') : picked?.kind === 'page' || picked?.kind === 'dialPage' ? 'Page' : 'Screen'}</button>
           </div>
           <div class="side-body" key=${tab + selectedId}>
             ${tab === 'actions' ? html`<${Library} ...${{ ...context, wanted: picked?.kind === 'dial' ? 'dial' : picked?.kind === 'button' ? 'button' : null, place }} />`
-            : current && picked.kind === 'button' ? html`<${ButtonInspector} key=${current.id} ...${{ ...context, button: current, change: changeControl, remove: clearControl }} />`
+            : current && picked.kind === 'button' ? html`<${ButtonInspector} key=${current.id} ...${{ ...context, button: current, change: changeControl, resize: resizeControl, remove: clearControl }} />`
             : current ? html`<${DialInspector} key=${current.id} ...${{ ...context, dial: current, change: changeControl, remove: clearControl }} />`
             : picked?.kind === 'page' || picked?.kind === 'dialPage' ? html`<${PageInspector} key=${picked.pageId} ...${{ ...context, at: picked, setPicked, openPage, setDialPageId }} />`
             : html`<${ScreenInspector} key=${screen.id} ...${{ ...context, duplicateScreen, deleteScreen, exportScreen }} />`}

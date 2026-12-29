@@ -54,9 +54,9 @@ public sealed class DeckScreen
         foreach (var page in Pages)
         {
             page.Id = Unique(page.Id);
-            page.Slots = Math.Clamp(page.Slots, 1, 60);
+            page.Slots = Math.Clamp(page.Slots, 1, MaxSlots);
             page.Columns = Math.Clamp(page.Columns, 0, 12);
-            page.Buttons = Fit(page.Buttons, page.Slots);
+            FitButtons(page);
             foreach (var button in page.Buttons)
                 if (button is not null) button.Id = Unique(button.Id);
         }
@@ -81,6 +81,25 @@ public sealed class DeckScreen
         app = app.ToLowerInvariant();
         return app.EndsWith(".exe") || app == "desktop" ? app : app + ".exe";
     }
+
+    /// <summary>
+    /// Makes the list match the room on the page. A control can take several slots, so a page with big controls
+    /// has fewer entries than slots. Empty slots go first, and controls only when there are far too many.
+    /// </summary>
+    static void FitButtons(ButtonPage page)
+    {
+        var list = page.Buttons ??= [];
+        foreach (var button in list.OfType<DeckButton>()) button.Normalize();
+        var used = list.Sum(b => b?.Slots ?? 1);
+        for (; used < page.Slots; used++) list.Add(null);
+        for (var i = list.Count - 1; i >= 0 && used > page.Slots; i--)
+            if (list[i] is null) { list.RemoveAt(i); used--; }
+        if (used <= page.Slots) return;
+        while (used > MaxSlots) { used -= list[^1]!.Slots; list.RemoveAt(list.Count - 1); }
+        page.Slots = used;
+    }
+
+    const int MaxSlots = 60;
 
     static List<T?> Fit<T>(List<T?>? list, int size) where T : class
     {
@@ -120,7 +139,7 @@ public sealed class DeckScreen
     public IEnumerable<ActionDef> AllActions()
     {
         foreach (var b in Pages.SelectMany(p => p.Buttons).OfType<DeckButton>())
-            foreach (var a in Walk(b.Press, b.Hold, b.Fn?.Press)) yield return a;
+            foreach (var a in Walk([b.Press, b.Hold, b.Fn?.Press, b.Turn, .. b.Options?.Select(o => o.Press) ?? []])) yield return a;
         foreach (var d in DialPages.SelectMany(p => p.Dials).OfType<DeckDial>())
             foreach (var a in Walk(d.Turn, d.Press, d.Fn?.Turn, d.Fn?.Press)) yield return a;
 
@@ -173,9 +192,32 @@ public sealed class DialPage
     public List<DeckDial?> Dials { get; set; } = [];
 }
 
+/// <summary>A control on a page of buttons. Most are plain buttons. <see cref="Kind"/> makes it something else.</summary>
 public sealed class DeckButton
 {
     public string Id { get; set; } = Ids.New();
+
+    /// <summary>Nothing for a button, or "slider", "stepper", "picker", "color" or "pad" (a trackpad).</summary>
+    public string? Kind { get; set; }
+
+    /// <summary>Slots it takes next to each other and on top of each other. Nothing means one.</summary>
+    public int? Wide { get; set; }
+    public int? Tall { get; set; }
+    [JsonIgnore]
+    public int Slots => (Wide ?? 1) * (Tall ?? 1);
+
+    /// <summary>What a slider or stepper changes: volume, brightness, scroll, pair or value.</summary>
+    public ActionDef? Turn { get; set; }
+
+    /// <summary>How far a slider or trackpad goes for the same movement of the finger. 1 is normal.</summary>
+    public double? Speed { get; set; }
+
+    /// <summary>The choices of a picker.</summary>
+    public List<PickOption>? Options { get; set; }
+
+    /// <summary>How a picker shows its choices: "row" next to each other, otherwise as a list that opens.</summary>
+    public string? View { get; set; }
+
     public string? Label { get; set; }
     public string? Icon { get; set; }
     public string? Color { get; set; }
@@ -192,6 +234,30 @@ public sealed class DeckButton
     public bool Repeat { get; set; }
     public FnLayer? Fn { get; set; }
 
+    public void Normalize()
+    {
+        if (Kind is not ("slider" or "stepper" or "picker" or "color" or "pad")) Kind = null;
+        Wide = Size(Wide);
+        Tall = Size(Tall);
+        if (Speed is { } speed) Speed = double.IsFinite(speed) ? Math.Clamp(speed, 0.1, 10) : null;
+        if (Kind != "picker") { Options = null; View = null; return; }
+        Options = (Options ?? []).Where(o => o is not null).Take(40).ToList();
+        var seen = new HashSet<string>();
+        foreach (var option in Options)
+            if (string.IsNullOrWhiteSpace(option.Id) || !seen.Add(option.Id)) seen.Add(option.Id = Ids.New());
+
+        static int? Size(int? slots) => slots is > 1 ? Math.Min(slots.Value, 4) : null;
+    }
+}
+
+/// <summary>One choice of a picker.</summary>
+public sealed class PickOption
+{
+    public string Id { get; set; } = Ids.New();
+    public string? Label { get; set; }
+    public string? Icon { get; set; }
+    public string? Color { get; set; }
+    public ActionDef? Press { get; set; }
 }
 
 public sealed class DeckDial
@@ -220,7 +286,7 @@ public sealed class FnLayer
 /// <summary>
 /// One action. <see cref="Type"/> decides which of the other fields are used:
 /// keys, text, mouse, open, command, focusApp, media, volume, brightness, scroll, system, nav,
-/// delay, macro, toggle and pair (a dial with one action for each direction).
+/// delay, macro, toggle, pair (one action for each direction) and value (a number that goes into action A).
 /// </summary>
 public sealed class ActionDef
 {
@@ -240,6 +306,11 @@ public sealed class ActionDef
     public bool Visible { get; set; }
     public double? Step { get; set; }
     public double? Value { get; set; }
+    public double? Min { get; set; }
+    public double? Max { get; set; }
+
+    /// <summary>Shown behind a number, for example "%" or " K".</summary>
+    public string? Unit { get; set; }
     public int? Ms { get; set; }
     public int? Repeat { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -249,6 +320,32 @@ public sealed class ActionDef
     public ActionDef? Right { get; set; }
     public ActionDef? A { get; set; }
     public ActionDef? B { get; set; }
+
+    /// <summary>
+    /// A copy with names such as {value} replaced. Only for texts made here from a number or a colour, never for
+    /// anything a device sent as text, because the result can be a command line.
+    /// </summary>
+    public ActionDef Filled(params (string Name, string Text)[] values)
+    {
+        var copy = Json.Clone(this);
+        Fill(copy);
+        return copy;
+
+        void Fill(ActionDef? a)
+        {
+            if (a is null) return;
+            foreach (var (name, text) in values)
+            {
+                var place = "{" + name + "}";
+                a.Text = a.Text?.Replace(place, text, StringComparison.OrdinalIgnoreCase);
+                a.Target = a.Target?.Replace(place, text, StringComparison.OrdinalIgnoreCase);
+                a.Args = a.Args?.Replace(place, text, StringComparison.OrdinalIgnoreCase);
+            }
+            foreach (var step in a.Steps ?? []) Fill(step);
+            Fill(a.A);
+            Fill(a.B);
+        }
+    }
 
     public static ActionDef ForKeys(string keys) => new() { Type = "keys", Keys = keys };
     public static ActionDef Pair(ActionDef? left, ActionDef? right) => new() { Type = "pair", Left = left, Right = right };

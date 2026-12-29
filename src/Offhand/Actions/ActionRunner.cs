@@ -20,6 +20,8 @@ public sealed class ActionRunner(ForegroundTracker tracker, InputInjector input,
     readonly ConcurrentDictionary<string, bool> _toggles = new();
     readonly ConcurrentDictionary<string, CancellationTokenSource> _macros = new();
     readonly ConcurrentDictionary<string, double> _remainders = new();
+    readonly ConcurrentDictionary<string, double> _values = new();
+    readonly ConcurrentDictionary<string, string> _picks = new();
 
     /// <summary>What the macro that is running keeps held down, so it can be let go when the macro ends or is stopped.</summary>
     readonly AsyncLocal<List<ActionDef>?> _macroHolds = new();
@@ -29,6 +31,14 @@ public sealed class ActionRunner(ForegroundTracker tracker, InputInjector input,
 
     public bool IsOn(string controlId) => _toggles.GetValueOrDefault(controlId);
     public bool IsRunning(string controlId) => _macros.ContainsKey(controlId);
+    public string? PickOf(string controlId) => _picks.GetValueOrDefault(controlId);
+
+    /// <summary>The number a slider or stepper with its own range is at.</summary>
+    public double ValueOf(ActionDef value, string controlId)
+    {
+        var range = ValueRange.Of(value);
+        return range.Snap(_values.TryGetValue(controlId, out var now) ? now : value.Value ?? range.Min);
+    }
 
     static readonly Dictionary<string, string> SystemShortcuts = new()
     {
@@ -59,7 +69,14 @@ public sealed class ActionRunner(ForegroundTracker tracker, InputInjector input,
                     break;
 
                 case "text":
-                    if (!Target(client) || string.IsNullOrEmpty(action.Text)) return;
+                    if (string.IsNullOrEmpty(action.Text)) return;
+                    if (action.Mode == "copy")
+                    {
+                        await onUiThread(() => Clipboard.SetText(action.Text));
+                        client?.Toast("Copied");
+                        break;
+                    }
+                    if (!Target(client)) return;
                     if (action.Mode == "paste") await PasteAsync(action.Text, cancel); else input.Type(action.Text);
                     if (action.Enter) { await Task.Delay(30, cancel); input.Tap([new KeyChord([], 0x0D)]); }
                     break;
@@ -131,6 +148,7 @@ public sealed class ActionRunner(ForegroundTracker tracker, InputInjector input,
 
         switch (turn.Type)
         {
+            case "value": await ChangeValueAsync(turn, ValueOf(turn, controlId) + steps * ValueRange.Of(turn).Step, client, controlId); break;
             case "pair": await RunAsync(steps < 0 ? turn.Left : turn.Right, client, controlId, Math.Min(Math.Abs(steps), 60), depth: 1); break;
             case "volume" or "brightness" or "scroll": await RunAsync(With(turn, "adjust"), client, controlId, steps); break;
             default: await RunAsync(turn, client, controlId, Math.Abs(steps), depth: 1); break;
@@ -144,6 +162,66 @@ public sealed class ActionRunner(ForegroundTracker tracker, InputInjector input,
         if (turn?.Type == "volume" && audio.Set(VolumeTarget(turn), value) is null) client?.Toast("That program is not playing sound.", true);
         if (turn?.Type == "brightness") brightness.Set(value * 100);
         StateChanged?.Invoke();
+    }
+
+    /// <summary>Moves a slider to a position from 0 to 1.</summary>
+    public async Task SlideAsync(ActionDef turn, double position, IDeckClient? client, string controlId)
+    {
+        if (turn.Type == "value") await ChangeValueAsync(turn, ValueRange.Of(turn).At(position), client, controlId);
+        else SetLevel(turn, position, client);
+    }
+
+    async Task ChangeValueAsync(ActionDef turn, double value, IDeckClient? client, string controlId)
+    {
+        value = ValueRange.Of(turn).Snap(value);
+        // Pushing against the end, or staying on the same step, does nothing again.
+        if (_values.TryGetValue(controlId, out var before) && before == value) return;
+        _values[controlId] = value;
+        StateChanged?.Invoke();
+        await RunAsync(turn.A?.Filled(("value", ValueRange.Text(value))), client, controlId + "/value", depth: 1);
+    }
+
+    /// <summary>Chooses from a picker. The deck remembers and shows the choice.</summary>
+    public async Task PickAsync(DeckButton picker, string optionId, IDeckClient? client)
+    {
+        if (picker.Options?.FirstOrDefault(o => o.Id == optionId) is not { } option) return;
+        _picks[picker.Id] = option.Id;
+        StateChanged?.Invoke();
+        await RunAsync(option.Press, client, picker.Id + "/" + option.Id);
+    }
+
+    /// <summary>Uses a colour from the colour picker. It has to be exactly six hexadecimal digits.</summary>
+    public async Task ColorAsync(DeckButton picker, string color, IDeckClient? client)
+    {
+        var hex = color.TrimStart('#').ToUpperInvariant();
+        if (hex.Length != 6 || !hex.All(char.IsAsciiHexDigit)) return;
+        _picks[picker.Id] = "#" + hex;
+        StateChanged?.Invoke();
+        string Part(int at) => Convert.ToInt32(hex.Substring(at, 2), 16).ToString(CultureInfo.InvariantCulture);
+        await RunAsync(picker.Press?.Filled(("value", "#" + hex), ("hex", hex), ("r", Part(0)), ("g", Part(2)), ("b", Part(4))), client, picker.Id);
+    }
+
+    // The trackpad works like a mouse, so it acts on whatever is under the pointer and leaves the focus alone.
+
+    public void MovePointer(double x, double y, string controlId) =>
+        input.Move(Whole(x, controlId + "/x"), Whole(y, controlId + "/y"));
+
+    public void ScrollPointer(double x, double y)
+    {
+        if (y != 0) input.Scroll(y, false, []);
+        if (x != 0) input.Scroll(x, true, []);
+    }
+
+    public void ClickPointer(string button) => input.Click(button, []);
+    public void GrabPointer(bool down) => input.MouseButton("left", down);
+
+    /// <summary>Keeps the part of a pixel that is left over, so slow movements are not lost.</summary>
+    int Whole(double amount, string key)
+    {
+        var exact = amount + _remainders.GetValueOrDefault(key);
+        var whole = (int)Math.Truncate(exact);
+        _remainders[key] = exact - whole;
+        return whole;
     }
 
     public void Press(ActionDef action, IDeckClient? client)

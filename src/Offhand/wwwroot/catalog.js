@@ -15,6 +15,17 @@ export const buttonGroups = [
     { label: 'Mouse', icon: 'mouse-pointer-click', hint: 'Click, double click, scroll', press: { type: 'mouse', op: 'left' } },
     { label: 'Command', icon: 'square-terminal', hint: 'Run a command line', press: { type: 'command', text: '' } },
   ] },
+  { name: 'Sliders and pickers', items: [
+    { kind: 'slider', label: 'Volume', icon: 'volume-2', hint: 'Slider for the speakers', wide: 3, turn: { type: 'volume', target: 'master', step: 2 } },
+    { kind: 'slider', label: 'Brightness', icon: 'sun', hint: 'Slider for the screen', wide: 3, turn: { type: 'brightness', step: 5 } },
+    { kind: 'slider', label: 'Slider', icon: 'sliders-horizontal', hint: 'Any number, for a command or text', wide: 3, turn: { type: 'value', min: 0, max: 100, step: 1, a: { type: 'command', text: '' } } },
+    { kind: 'slider', label: 'Shortcut slider', icon: 'move-horizontal', hint: 'One shortcut for each direction', wide: 3, turn: { type: 'pair', left: keys(''), right: keys('') } },
+    { kind: 'stepper', label: 'Stepper', icon: 'plus', hint: 'Minus and plus, with the value between', wide: 2, turn: { type: 'volume', target: 'master', step: 2 } },
+    { kind: 'picker', label: 'Picker', icon: 'list-checks', hint: 'Choose one from a list', wide: 2, options: [{ label: 'First', press: keys('') }, { label: 'Second', press: keys('') }, { label: 'Third', press: keys('') }] },
+    { kind: 'picker', label: 'Choices', icon: 'columns-3', hint: 'Choose one, side by side', wide: 3, view: 'row', options: [{ label: 'First', press: keys('') }, { label: 'Second', press: keys('') }, { label: 'Third', press: keys('') }] },
+    { kind: 'color', label: 'Colour', icon: 'palette', hint: 'Pick a colour and type its code', press: { type: 'text', text: '{value}' } },
+    { kind: 'pad', label: 'Trackpad', icon: 'mouse-pointer-2', hint: 'Move the mouse, tap and scroll', wide: 3, tall: 2 },
+  ] },
   { name: 'Sound and media', items: [
     { label: 'Play or pause', icon: 'play', press: { type: 'media', op: 'playPause' } },
     { label: 'Next track', icon: 'skip-forward', press: { type: 'media', op: 'next' } },
@@ -99,7 +110,8 @@ export function describe(a, screen, screens) {
   const who = targets[a.target ?? 'master'] ?? (a.target || 'a program');
   switch (a.type) {
     case 'keys': return a.keys ? (({ hold: `Hold ${a.keys}`, down: `Keep ${a.keys} down`, up: `Let go of ${a.keys}` })[a.mode] ?? a.keys) : 'No keys set';
-    case 'text': return a.text ? `Type "${a.text.slice(0, 40)}${a.text.length > 40 ? '...' : ''}"` : 'No text set';
+    case 'value': return `${a.min ?? 0} to ${a.max ?? 100}: ${describe(a.a, screen, screens)}`;
+    case 'text': return a.text ? `${a.mode === 'copy' ? 'Copy' : 'Type'} "${a.text.slice(0, 40)}${a.text.length > 40 ? '...' : ''}"` : 'No text set';
     case 'open': return a.target ? `Open ${a.target.split(/[\\/]/).filter(Boolean).pop()}` : 'Nothing chosen to open';
     case 'focusApp': return a.target ? `Switch to ${a.target}` : 'No program chosen';
     case 'media': return { playPause: 'Play or pause', next: 'Next track', prev: 'Previous track', stop: 'Stop' }[a.op] ?? 'Media';

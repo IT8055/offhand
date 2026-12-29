@@ -12,7 +12,7 @@ namespace Offhand.Server;
 /// <summary>One connected phone.</summary>
 public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string address) : IDeckClient, IAsyncDisposable
 {
-    sealed record Command(string Type, string Id, int Delta, double Value, bool Fn);
+    sealed record Command(string Type, string Id, int Delta, double Value, bool Fn, string Choice = "", double X = 0, double Y = 0);
 
     readonly Channel<byte[]> _outbox = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(256) { FullMode = BoundedChannelFullMode.DropOldest });
     readonly Channel<Command> _commands = Channel.CreateBounded<Command>(new BoundedChannelOptions(256) { FullMode = BoundedChannelFullMode.DropOldest });
@@ -195,6 +195,19 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
 
         foreach (var b in screen.Pages.SelectMany(p => p.Buttons).OfType<DeckButton>())
         {
+            if (b.Kind is not null)
+            {
+                object? shown = b switch
+                {
+                    { Kind: "slider" or "stepper", Turn: { Type: "volume" or "brightness" } level } => LevelValue(LevelOf(level)),
+                    { Kind: "slider" or "stepper", Turn: { Type: "value" } own } when hub.Runner.ValueOf(own, b.Id) is var now =>
+                        new { V = Math.Round(ValueRange.Of(own).Fraction(now), 4), S = ValueRange.Text(now) + own.Unit },
+                    { Kind: "picker" or "color" } => new { Pick = hub.Runner.PickOf(b.Id) },
+                    _ => null,
+                };
+                if (shown is not null) values[b.Id] = shown;
+                continue;
+            }
             object? value = b.Widget switch
             {
                 "cpu" => new { V = Math.Round(hub.Stats.Cpu, 2), S = Percent(hub.Stats.Cpu) },
@@ -214,9 +227,7 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
         }
         foreach (var d in screen.DialPages.SelectMany(p => p.Dials).OfType<DeckDial>())
             if (d.Turn is { Type: "volume" or "brightness" } turn)
-                values[d.Id] = LevelOf(turn) is { } l
-                    ? new { V = Math.Round(l.Volume, 3), S = l.Muted ? "Muted" : Percent(l.Volume), Off = l.Muted }
-                    : new { V = 0.0, S = "", Off = true };
+                values[d.Id] = LevelValue(LevelOf(turn));
         if (screen.DialPages.Any(p => p.Dynamic == "mixer"))
             foreach (var a in hub.Mixer())
                 values["mix:" + a.Key] = new { V = Math.Round(a.Level.Volume, 3), S = a.Level.Muted ? "Muted" : Percent(a.Level.Volume), Off = a.Level.Muted };
@@ -225,6 +236,10 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
                 values["win:" + w.Handle] = new { On = w.Handle == hub.Tracker.Current.Window };
         return values;
     }
+
+    static object LevelValue(Win.Level? level) => level is { } l
+        ? new { V = Math.Round(l.Volume, 3), S = l.Muted ? "Muted" : Percent(l.Volume), Off = l.Muted }
+        : new { V = 0.0, S = "", Off = true };
 
     static string Percent(double v) => Math.Round(v * 100) + "%";
 
@@ -247,6 +262,12 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
                     var delta = Number(message, "d") is var d && double.IsFinite(d) ? (int)Math.Clamp(d, -60, 60) : 0;
                     await _commands.Writer.WriteAsync(new Command(type, id, delta, Number(message, "v"), Flag(message, "fn")), cancel);
                     break;
+                case "pick" or "color" or "click":
+                    await _commands.Writer.WriteAsync(new Command(type, id, 0, 0, false, Text(message, "o")), cancel);
+                    break;
+                case "move" or "wheel":
+                    await _commands.Writer.WriteAsync(new Command(type, id, 0, 0, false, "", Distance(message, "x"), Distance(message, "y")), cancel);
+                    break;
             }
         }
     }
@@ -260,10 +281,11 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
             next = null;
             if (command is null && !_commands.Reader.TryRead(out command)) continue;
             // A fast spin can outrun the PC. Add waiting movement of the same dial together.
-            while (command.Type is "turn" or "set" && _commands.Reader.TryRead(out next))
+            while (command.Type is "turn" or "set" or "move" or "wheel" && _commands.Reader.TryRead(out next))
             {
                 if (next.Type != command.Type || next.Id != command.Id || next.Fn != command.Fn) break;
-                command = command.Type == "set" ? next : command with { Delta = Math.Clamp(command.Delta + next.Delta, -60, 60) };
+                command = command.Type == "set" ? next
+                    : command with { Delta = Math.Clamp(command.Delta + next.Delta, -60, 60), X = command.X + next.X, Y = command.Y + next.Y };
                 next = null;
             }
             try { await Execute(command); }
@@ -291,7 +313,8 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
         }
         if (hub.Store.FindControl(c.Id) is not { } control) return;
 
-        if (control.Button is { } button)
+        if (control.Button is { Kind: not null } special) await Execute(special, c);
+        else if (control.Button is { } button)
         {
             var press = c.Fn && button.Fn?.Press is { } alternative ? alternative : button.Press;
             switch (c.Type)
@@ -316,6 +339,29 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
                 case "set": hub.Runner.SetLevel(turn, c.Value, this); break;
                 case "push": await hub.Runner.RunAsync(c.Fn && dial.Fn?.Press is { } fnPress ? fnPress : dial.Press, this, c.Id + "/push"); break;
             }
+        }
+    }
+
+    /// <summary>Sliders, pickers and the rest. Each takes only its own messages, so a button can never move the mouse.</summary>
+    async Task Execute(DeckButton b, Command c)
+    {
+        switch (b.Kind, c.Type)
+        {
+            case ("slider", "set") when b.Turn is { } turn:
+                hub.Pressed(b.Id);
+                await hub.Runner.SlideAsync(turn, c.Value, this, b.Id);
+                break;
+            case ("slider" or "stepper", "turn") when b.Turn is { } turn:
+                hub.Pressed(b.Id);
+                await hub.Runner.TurnAsync(turn, b.Kind == "slider" ? b.Speed ?? 1 : 1, c.Delta, this, b.Id);
+                break;
+            case ("picker", "pick"): hub.Pressed(b.Id); await hub.Runner.PickAsync(b, c.Choice, this); break;
+            case ("color", "color"): hub.Pressed(b.Id); await hub.Runner.ColorAsync(b, c.Choice, this); break;
+            case ("pad", "move"): hub.Runner.MovePointer(c.X * (b.Speed ?? 1), c.Y * (b.Speed ?? 1), b.Id); break;
+            case ("pad", "wheel"): hub.Runner.ScrollPointer(c.X, c.Y); break;
+            case ("pad", "click"): hub.Pressed(b.Id); hub.Runner.ClickPointer(c.Choice == "right" ? "right" : "left"); break;
+            case ("pad", "down") when _held.TryAdd(b.Id, new ActionDef { Type = "mouse", Op = "left" }): hub.Runner.GrabPointer(true); break;
+            case ("pad", "up") when _held.Remove(b.Id, out var held): hub.Runner.Release(held); break;
         }
     }
 
@@ -414,6 +460,8 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
     static string Text(JsonElement? m, string name) => m!.Value.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
     static bool Flag(JsonElement m, string name) => m.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.True;
     static double Number(JsonElement m, string name) => m.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;
+
+    static double Distance(JsonElement m, string name) => Number(m, name) is var v && double.IsFinite(v) ? Math.Clamp(v, -2000, 2000) : 0;
 
     public ValueTask DisposeAsync()
     {

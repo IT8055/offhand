@@ -18,11 +18,19 @@ public static class ClientView
 
     static object? Button(DeckButton? b) => b is null ? null : new
     {
-        b.Id, b.Label, b.Icon, b.Color, b.Style, b.Widget,
+        b.Id, b.Label, b.Icon, b.Color, b.Style, b.Widget, b.Kind, b.Wide, b.Tall, b.View,
+        // Sliders and steppers. "Range" is for a number of its own, and "OnRelease" waits for the finger to lift.
+        Level = b.Kind is not null && HasLevel(b.Turn) ? true : (bool?)null,
+        Step = b.Kind is not null ? StepOf(b.Turn) : null,
+        OnRelease = b.Turn is { Type: "value", Mode: not "live" } ? true : (bool?)null,
+        Range = b.Turn is { Type: "value" } value ? ValueRange.Of(value) : (ValueRange?)null,
+        b.Turn?.Unit,
+        Speed = b.Kind is not null ? b.Speed : null,
+        Options = b.Options?.Select(o => new { o.Id, o.Label, o.Icon, o.Color }),
         Hold = b.Hold is not null ? true : (bool?)null,
         Momentary = ActionRunner.IsHold(b.Press) ? true : (bool?)null,
         Repeat = b.Repeat ? true : (bool?)null,
-        Idle = b.Press is null && b.Hold is null && b.Widget is null && b.Fn is null ? true : (bool?)null,
+        Idle = b.Kind is null && b.Press is null && b.Hold is null && b.Widget is null && b.Fn is null ? true : (bool?)null,
         Folder = b.Press is { Type: "nav", Op: "page" } ? true : (bool?)null,
         Fn = b.Fn is null ? null : new { b.Fn.Label, b.Fn.Icon, Momentary = ActionRunner.IsHold(b.Fn.Press) },
     };
@@ -31,10 +39,20 @@ public static class ClientView
     {
         d.Id, d.Label, d.Icon, d.Color,
         Level = IsLevel(d.Turn) ? true : (bool?)null,
-        Step = IsLevel(d.Turn) ? (d.Turn!.Step ?? (d.Turn.Type == "brightness" ? 5 : 2)) * d.Speed / 100 : (double?)null,
+        Step = StepOf(d.Turn) * d.Speed,
         Press = d.Press is not null,
         Fn = d.Fn is null ? null : new { d.Fn.Label, d.Fn.Icon, Level = IsLevel(d.Fn.Turn) },
     };
 
     static bool IsLevel(ActionDef? turn) => turn?.Type is "volume" or "brightness";
+    static bool HasLevel(ActionDef? turn) => IsLevel(turn) || turn?.Type == "value";
+
+    /// <summary>One step as a part of the whole range.</summary>
+    static double? StepOf(ActionDef? turn) => turn?.Type switch
+    {
+        "volume" => (turn.Step ?? 2) / 100,
+        "brightness" => (turn.Step ?? 5) / 100,
+        "value" when ValueRange.Of(turn) is var r => r.Step / (r.Max - r.Min),
+        _ => null,
+    };
 }

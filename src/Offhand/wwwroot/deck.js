@@ -1,6 +1,7 @@
 import { hmac, unhex, randomHex } from '/crypto.js';
 import { Channel } from '/channel.js';
 import { fitGrid, iconElement, knobSvg, readableOn, receiveIcons, widgetText } from '/controls.js';
+import { createKinds } from '/kinds.js';
 
 const $ = id => document.getElementById(id);
 const make = (tag, className, text) => { const e = document.createElement(tag); if (className) e.className = className; if (text != null) e.textContent = text; return e; };
@@ -160,7 +161,7 @@ function showScreen(next) {
   const same = screen && next && screen.id === next.id;
   if (screen && !same) places.set(screen.id, { pageId, dialPageId });
   screen = next;
-  if (!same) { values.clear(); dynamic.clear(); folder = null; fn = false; }
+  if (!same) { values.clear(); dynamic.clear(); folder = null; fn = false; kinds.close(); }
   if (!screen) return render();
   const place = same ? { pageId, dialPageId } : places.get(screen.id);
   pageId = mainPages().some(p => p.id === place?.pageId) ? place.pageId : mainPages()[0]?.id ?? null;
@@ -295,7 +296,8 @@ function fillGrid(grid, page, layout) {
   if (page.dynamic && !buttons.length) return grid.replaceWith(make('p', 'nothing', 'No open windows.'));
   const gap = layout.name === 'wall' ? 12 : 8;
   const w = grid.clientWidth, h = grid.clientHeight;
-  const { columns, rows } = fitGrid(buttons.length, w, h, page.columns);
+  const { columns, rows, places } = fitGrid(buttons, w, h, page.columns);
+  let at = places;
   let tileWidth = (w - gap * (columns - 1)) / columns, tileHeight = (h - gap * (rows - 1)) / rows;
   if (Math.min(tileWidth, tileHeight) < 58) {
     // Too many to fit: scroll instead of shrinking below a comfortable touch size.
@@ -303,6 +305,7 @@ function fillGrid(grid, page, layout) {
     grid.classList.add('long');
     grid.style.gridTemplateColumns = `repeat(${across}, minmax(0, 1fr))`;
     grid.style.gridAutoRows = '92px';
+    at = fitGrid(buttons, w, h, across).places;
   } else {
     const limit = layout.name === 'wall' ? 190 : 220;
     tileWidth = Math.min(tileWidth, limit * 1.25);
@@ -310,7 +313,7 @@ function fillGrid(grid, page, layout) {
     grid.style.gridTemplateColumns = `repeat(${columns}, ${tileWidth}px)`;
     grid.style.gridAutoRows = `${tileHeight}px`;
   }
-  grid.replaceChildren(...buttons.map(tile));
+  grid.replaceChildren(...buttons.map((b, i) => { const el = tile(b); Object.assign(el.style, at[i]); return el; }));
 }
 
 $('pages').addEventListener('scroll', () => {
@@ -344,6 +347,7 @@ function register(id, view) {
 
 function tile(b) {
   if (!b) return make('div', 'tile empty');
+  if (b.kind) return kinds.draw(b);
   const useFn = fn && b.fn;
   const el = make('button', 'tile' + (b.style ? ' ' + b.style : ''));
   if (b.color) el.style.setProperty('--c', b.color);
@@ -437,6 +441,8 @@ function press(el, b, usesFn) {
   });
   el.addEventListener('contextmenu', e => e.preventDefault());
 }
+
+const kinds = createKinds({ make, send, feedback, register, values, store, sheet: $('sheet'), turn: (id, ticks) => queueTurn(id, ticks, false) });
 
 function toggleWatch(id) {
   const w = watches[id] ??= { total: 0, since: 0 };
@@ -765,6 +771,7 @@ function openSheet() {
     row('Full screen', null, b);
   }
   body.append(head, shows, rows);
+  delete sheet.dataset.control;
   sheet.replaceChildren(body);
   if (!sheet.open) sheet.showModal();
 }

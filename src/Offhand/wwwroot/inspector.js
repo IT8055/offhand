@@ -1,6 +1,8 @@
 import { html, useState } from '/vendor/preact-htm.js';
 import { api, cls, Field, Icon, Segment, Select, Switch, TextBox, toast } from '/ui.js';
 import { ActionEditor, TryButton, TurnEditor } from '/action.js';
+import { slotsOf } from '/controls.js';
+import { newId } from '/editor.js';
 import { palette, starterActions } from '/catalog.js';
 import { IconDialog, ProgramDialog } from '/dialogs.js';
 
@@ -26,7 +28,70 @@ function Optional({ title, note, on, add, remove, children }) {
     : html`<button type="button" class="add-part" onClick=${add}><${Icon} name="plus" /><span><b>${title}</b><small>${note}</small></span></button>`}</section>`;
 }
 
-export function ButtonInspector({ button, change, remove, ...context }) {
+const sizes = [[1, 1], [2, 1], [3, 1], [4, 1], [1, 2], [2, 2], [3, 2], [4, 2], [1, 3], [2, 3], [3, 3], [4, 3], [4, 4]];
+
+const SizeField = ({ button, resize }) => html`<${Field} label="Size"><${Select} value=${`${button.wide ?? 1}x${button.tall ?? 1}`}
+  options=${sizes.map(([w, h]) => [`${w}x${h}`, w * h === 1 ? 'One slot' : h === 1 ? `${w} slots wide` : w === 1 ? `${h} slots high` : `${w} wide, ${h} high`])}
+  onChange=${v => resize(...v.split('x').map(Number))} /><//>`;
+
+const kindNames = { slider: 'slider', stepper: 'stepper', picker: 'picker', color: 'colour picker', pad: 'trackpad' };
+
+/** Sliders, steppers, pickers, colours and the trackpad. */
+function KindInspector({ button: b, change, resize, remove, ...context }) {
+  const { setDialog } = context;
+  const speed = note => html`<${Field} label="Speed" note=${note}><input type="range" min="-2" max="2" step="1" value=${Math.round(Math.log2(b.speed || 1))} onInput=${e => change(x => { x.speed = 2 ** +e.target.value; })} /><//>`;
+  return html`
+    <div class="inspector">
+      <div class="identity">
+        ${b.kind !== 'color' && html`<${IconField} value=${b.icon} setDialog=${setDialog} picture=${b.kind === 'picker'} onChange=${v => change(x => { x.icon = v; })} />`}
+        <${TextBox} value=${b.label} onChange=${v => change(x => { x.label = v || undefined; })} placeholder="Label" aria-label="Label" />
+      </div>
+      ${b.kind !== 'color' && html`<${Colors} inherit value=${b.color} onChange=${v => change(x => { x.color = v; })} />`}
+      <${SizeField} button=${b} resize=${resize} />
+      ${(b.kind === 'slider' || b.kind === 'stepper') && html`<section class="part">
+        <div class="part-head"><h3>What it changes</h3></div>
+        <${TurnEditor} turn=${b.turn} context=${context} slider=${b.kind} onChange=${v => change(x => { x.turn = v; })} />
+        ${b.kind === 'slider' && speed('For the same movement of your finger')}
+      </section>`}
+      ${b.kind === 'picker' && html`<section class="part">
+        <div class="part-head"><h3>Choices</h3></div>
+        <div class="field"><span>Shown as</span><${Segment} label="Shown as" value=${b.view ?? 'list'} options=${[['list', 'List that opens'], ['row', 'Side by side']]} onChange=${v => change(x => { x.view = v === 'row' ? 'row' : undefined; })} /></div>
+        <${OptionList} options=${b.options ?? []} context=${context} change=${f => change(x => { x.options ??= []; f(x.options); })} />
+      </section>`}
+      ${b.kind === 'color' && html`<section class="part">
+        <div class="part-head"><h3>With the colour</h3></div>
+        <${ActionEditor} action=${b.press} context=${context} step only=${['text', 'command', 'open']} onChange=${v => change(x => { x.press = v; })} />
+        <p class="tip"><code>{value}</code> becomes the colour, for example #FF8F4A. You can also use <code>{hex}</code> without the #, and <code>{r}</code>, <code>{g}</code> and <code>{b}</code> from 0 to 255.</p>
+      </section>`}
+      ${b.kind === 'pad' && html`<section class="part">
+        ${speed('How far the pointer goes')}
+        <p class="tip">Move one finger to move the pointer. Tap to click, tap with two fingers to right-click, and move two fingers to scroll. To drag, tap, then touch again and move.</p>
+      </section>`}
+      <button type="button" class="remove" onClick=${remove}><${Icon} name="trash" />Remove ${kindNames[b.kind]}</button>
+    </div>`;
+}
+
+function OptionList({ options, context, change }) {
+  const [open, setOpen] = useState(null);
+  const move = (from, to) => change(list => { list.splice(to, 0, ...list.splice(from, 1)); });
+  return html`
+    <ol class="steps">${options.map((o, i) => html`
+      <li key=${o.id} class=${cls(open === o.id && 'open')}>
+        <div class="step-head"><button type="button" class="step-name" aria-expanded=${open === o.id} onClick=${() => setOpen(open === o.id ? null : o.id)}>${o.icon ? html`<${Icon} name=${o.icon} />` : html`<b>${i + 1}</b>`}<span>${o.label || 'No name'}</span></button>
+          <button type="button" class="quiet" title="Move up" aria-label="Move up" disabled=${i === 0} onClick=${() => move(i, i - 1)}><${Icon} name="chevron-up" /></button>
+          <button type="button" class="quiet" title="Remove choice" aria-label="Remove choice" onClick=${() => change(list => { list.splice(i, 1); })}><${Icon} name="x" /></button></div>
+        ${open === o.id && html`<div class="action">
+          <div class="identity"><${IconField} value=${o.icon} setDialog=${context.setDialog} picture onChange=${v => change(list => { list[i].icon = v; })} />
+            <${TextBox} value=${o.label} placeholder="Name" aria-label="Name of the choice" onChange=${v => change(list => { list[i].label = v || undefined; })} /></div>
+          <${ActionEditor} action=${o.press} context=${context} tap onChange=${v => change(list => { list[i].press = v; })} />
+          <${Colors} inherit value=${o.color} onChange=${v => change(list => { list[i].color = v; })} /></div>`}
+      </li>`)}</ol>
+    <button type="button" class="soft" disabled=${options.length >= 40} onClick=${() => { const id = newId(); change(list => { list.push({ id, label: `Choice ${list.length + 1}`, press: clone(starterActions.keys) }); }); setOpen(id); }}><${Icon} name="plus" />Add a choice</button>`;
+}
+
+export function ButtonInspector(props) {
+  if (props.button.kind) return html`<${KindInspector} ...${props} />`;
+  const { button, change, resize, remove, ...context } = props;
   const { setDialog } = context;
   const picture = button.icon?.startsWith('img:');
   return html`
@@ -37,6 +102,7 @@ export function ButtonInspector({ button, change, remove, ...context }) {
       </div>
       <${Colors} inherit value=${button.color} onChange=${v => change(b => { b.color = v; })} />
       ${!button.widget && html`<div class="field"><span>Look</span><${Segment} label="Look" value=${button.style ?? 'glyph'} options=${[['glyph', 'Icon'], ['solid', 'Filled'], ...(picture ? [['image', 'Picture']] : [])]} onChange=${v => change(b => { b.style = v === 'glyph' ? undefined : v; })} /></div>`}
+      <${SizeField} button=${button} resize=${resize} />
 
       <section class="part">
         <div class="part-head"><h3>${button.widget ? 'When tapped' : 'Tap'}</h3>${button.press && html`<${TryButton} action=${button.press} />`}</div>
@@ -99,14 +165,14 @@ export function PageInspector({ screen, at, edit, setPicked, openPage, setDialPa
     isButtons ? openPage(next?.id) : setDialPageId(next?.id ?? null);
   }
   function resize(count) {
-    const filled = page.buttons.filter(Boolean).length;
-    if (filled > count) return toast(`This page has ${filled} buttons. Remove some before making it smaller.`, true);
+    const filled = page.buttons.filter(Boolean).reduce((n, b) => n + slotsOf(b), 0);
+    if (filled > count) return toast(`The controls on this page fill ${filled} slots. Remove some before making it smaller.`, true);
     change(p => {
       p.slots = count;
-      // Keep buttons that would fall off the end by moving them into free slots.
-      const extra = p.buttons.slice(count).filter(Boolean);
-      p.buttons = Array.from({ length: count }, (_, i) => p.buttons[i] ?? null);
-      for (const b of extra) p.buttons[p.buttons.indexOf(null)] = b;
+      // Empty slots come and go. Controls stay, in the same order.
+      let used = p.buttons.reduce((n, b) => n + slotsOf(b), 0);
+      for (; used < count; used++) p.buttons.push(null);
+      for (; used > count; used--) p.buttons.splice(p.buttons.lastIndexOf(null), 1);
     });
   }
   return html`
@@ -115,7 +181,7 @@ export function PageInspector({ screen, at, edit, setPicked, openPage, setDialPa
       ${isButtons ? html`
         <${Field} label="Fill with"><${Select} value=${page.dynamic ?? ''} options=${[['', 'My own buttons'], ['windows', 'Open windows']]} onChange=${v => change(p => { p.dynamic = v || undefined; })} /><//>
         ${!page.dynamic && html`
-          <${Field} label="Buttons"><${Select} value=${String(page.slots)} options=${[...new Set([4, 6, 8, 9, 12, 15, 16, 20, 24, 30, 40, page.slots])].sort((a, b) => a - b).map(n => [String(n), String(n)])} onChange=${v => resize(+v)} /><//>
+          <${Field} label="Slots"><${Select} value=${String(page.slots)} options=${[...new Set([4, 6, 8, 9, 12, 15, 16, 20, 24, 30, 40, page.slots])].sort((a, b) => a - b).map(n => [String(n), String(n)])} onChange=${v => resize(+v)} /><//>
           <${Field} label="Columns" note="Automatic gives the largest buttons for each device"><${Select} value=${String(page.columns ?? 0)} options=${[['0', 'Automatic'], ...[2, 3, 4, 5, 6, 8].map(n => [String(n), String(n)])]} onChange=${v => change(p => { p.columns = +v; })} /><//>`}
         <${Field} label="Dials for this page" note="Shown when the page opens"><${Select} value=${page.dialPageId ?? ''} options=${[['', 'Leave as they are'], ...screen.dialPages.map(p => [p.id, p.name])]} onChange=${v => change(p => { p.dialPageId = v || undefined; })} /><//>
         ${index > 0 && html`<${Switch} label="Folder" note="Hidden from the tabs. Open it from a button with Go to page." checked=${!!page.folder} onChange=${v => change(p => { p.folder = v || undefined; })} />`}`

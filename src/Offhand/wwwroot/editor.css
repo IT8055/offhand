@@ -133,6 +133,15 @@ input[type="range"] { width: 100%; accent-color: var(--brand); }
 .slot > .tile { pointer-events: none; }
 .device .tile { border-radius: calc(18px * var(--s)); padding: 3px; }
 .device .tile .lbl { font-size: clamp(8.5px, 13.5cqmin, 18px); }
+.device .k-title { left: 8px; top: 4px; font-size: 9px; }
+.device .tile.k-row:has(.k-title) { padding-top: 17px; }
+.device .tile.k-list { padding-top: 14px; }
+.device .k-slider { padding: 0; }
+@container (min-aspect-ratio: 1.01 / 1) { .device .k-slider .k-in { padding: 0 12px; } }
+.device .k-pad { padding-bottom: 8px; background-size: 15px 15px; }
+.device .tile.k-pad .lbl { font-size: 9.5px; }
+.device .tile.k-pad .ico { width: 13px; height: 13px; }
+.device .k-part { border-radius: 9px; }
 .slot .add { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px; color: var(--muted); opacity: 0; }
 .slot:hover .add, .slot.over .add, .slot.picked .add { opacity: 1; }
 .slot:hover > .tile { background: color-mix(in oklab, var(--c) 12%, var(--surface)); }
@@ -184,6 +193,10 @@ input[type="range"] { width: 100%; accent-color: var(--brand); }
 .part-head { display: flex; align-items: center; justify-content: space-between; min-height: 30px; }
 .part-head h3 { font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
 .part-head .soft { min-height: 30px; padding: 0 11px; font-size: 13px; }
+.four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.tip code { padding: 1px 5px; border-radius: 6px; background: var(--raised); font-size: 12px; }
+.steps li > .action > .identity { margin-top: 6px; }
+.step-name .ico { width: 18px; height: 18px; }
 .add-part { display: flex; align-items: center; gap: 12px; text-align: left; color: var(--muted); }
 .add-part:hover { color: var(--text); }
 .add-part b, .add-part small { display: block; line-height: 1.3; }

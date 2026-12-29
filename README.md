@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>Your phone becomes a deck of buttons and dials for the program you are using.</b><br>
+  <b>Your phone becomes a deck of buttons, sliders and dials for the program you are using.</b><br>
   Switch programs on your PC, and the controls switch too. Nothing to install on the phone.
 </p>
 
@@ -78,6 +78,22 @@ Use **Add to Home Screen** in the phone's browser to open the deck without the a
 
 Dials can be round, a fader or a jog wheel. Turning one can press keys, scroll, or change volume or brightness.
 
+### Sliders, pickers and a trackpad
+
+<p align="center">
+  <img src="docs/controls.png" alt="A tablet with sliders for volume, a lamp, a fan and exposure, two steppers, a tool picker, a colour, three choices side by side and a trackpad. A phone shows the colour picker." width="100%">
+</p>
+
+| Control | What it does |
+|---|---|
+| **Slider** | Volume, brightness, a shortcut for each direction, or any number you choose. Make it tall and it stands upright |
+| **Stepper** | Minus and plus, with the value between them. Hold to repeat |
+| **Picker** | One choice out of several, as a list that opens or side by side. Each choice has its own action |
+| **Colour** | Pick a colour. Its code is typed, copied or put into a command |
+| **Trackpad** | Moves the mouse. Tap to click, tap with two fingers to right-click, move two fingers to scroll. To drag, tap, then touch again and move |
+
+Write `{value}` in a command or text, and the number or colour goes in its place: `lamp --brightness {value}`. Every control, plain buttons too, can be up to four slots wide and four high.
+
 ## On any screen
 
 <p align="center">
@@ -98,7 +114,8 @@ The page fills whatever it opens on. Connect as many devices as you like. Each o
 
 - **Encrypted.** What you press, your screens, program names and window titles travel encrypted (AES-256-GCM), with new keys for every connection.
 - **The QR code holds the key**, which is never sent over the network. Treat a picture of it like a password. **Make a new code** stops old ones from adding devices, and removing a device shuts it out.
-- **Devices can only press what is on your screens.** They cannot send keys or commands of their own. Screens can only be edited on the PC.
+- **Devices can only use what is on your screens.** They send which control you touched, and a number or a colour where a control needs one. They cannot send keys or commands of their own, and screens can only be edited on the PC.
+- **A trackpad lets a device move and click the mouse**, so it can do what a mouse can. There is none until you add one to a screen.
 - **Use it on networks you trust**, and do not forward its port to the internet. The empty web page itself is sent over plain http, because phones warn about https pages from a PC at home. It is the same for everyone, so somebody listening learns that you use Offhand, not what you do. Somebody who can also change traffic on your network could send your phone a fake page.
 - **No account and no tracking.** The only thing Offhand looks up on the internet is the newest version number, on GitHub. You can turn that off in Settings.
 

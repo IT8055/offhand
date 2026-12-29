@@ -167,6 +167,13 @@ public sealed class InputInjector
         }
     }
 
+    /// <summary>Moves the pointer from where it is, like a mouse. Windows applies the user's pointer speed.</summary>
+    public void Move(int x, int y)
+    {
+        if (x == 0 && y == 0) return;
+        lock (_gate) Send([new INPUT { type = 0, u = new InputUnion { mi = new MOUSEINPUT { dx = x, dy = y, dwFlags = 0x0001 } } }]);
+    }
+
     static INPUT Key(ushort vk, nint layout, bool up)
     {
         uint flags = up ? 2u : 0u;

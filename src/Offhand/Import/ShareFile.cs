@@ -64,6 +64,7 @@ public sealed class ShareFile
         {
             b.Icon = Rename(b.Icon);
             if (b.Fn is not null) b.Fn.Icon = Rename(b.Fn.Icon);
+            foreach (var o in b.Options ?? []) o.Icon = Rename(o.Icon);
         }
         foreach (var d in screen.DialPages.SelectMany(p => p.Dials).OfType<DeckDial>())
         {
@@ -95,7 +96,11 @@ public sealed class ShareFile
             }
         }
         foreach (var page in screen.Pages)
-            foreach (var b in page.Buttons.OfType<DeckButton>()) Look($"{page.Name}: {b.Label ?? "button"}", b.Press, b.Hold, b.Fn?.Press);
+            foreach (var b in page.Buttons.OfType<DeckButton>())
+            {
+                Look($"{page.Name}: {b.Label ?? "button"}", b.Press, b.Hold, b.Fn?.Press, b.Turn);
+                foreach (var o in b.Options ?? []) Look($"{page.Name}: {b.Label ?? "picker"}, {o.Label ?? "choice"}", o.Press);
+            }
         foreach (var page in screen.DialPages)
             foreach (var d in page.Dials.OfType<DeckDial>()) Look($"{page.Name}: {d.Label ?? "dial"}", d.Turn, d.Press, d.Fn?.Turn, d.Fn?.Press);
         return items;
@@ -103,7 +108,7 @@ public sealed class ShareFile
 
     static IEnumerable<string> Icons(DeckScreen s) =>
         new[] { s.Icon }
-            .Concat(s.Pages.SelectMany(p => p.Buttons).OfType<DeckButton>().SelectMany(b => new[] { b.Icon, b.Fn?.Icon }))
+            .Concat(s.Pages.SelectMany(p => p.Buttons).OfType<DeckButton>().SelectMany(b => new[] { b.Icon, b.Fn?.Icon }.Concat(b.Options?.Select(o => o.Icon) ?? [])))
             .Concat(s.DialPages.SelectMany(p => p.Dials).OfType<DeckDial>().SelectMany(d => new[] { d.Icon, d.Fn?.Icon }))
             .OfType<string>();
 }

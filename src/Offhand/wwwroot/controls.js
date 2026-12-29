@@ -36,17 +36,44 @@ export function iconElement(icon) {
   return i;
 }
 
-/** Columns and rows that give n buttons the most room in a w by h area. */
-export function fitGrid(n, w, h, fixedColumns = 0) {
-  if (fixedColumns > 0) return { columns: fixedColumns, rows: Math.ceil(n / fixedColumns) };
-  let best = { columns: 1, rows: n, size: 0, spare: 0 };
-  for (let columns = 1; columns <= n; columns++) {
-    const rows = Math.ceil(n / columns);
-    const size = Math.min(w / columns, (h / rows) * 1.12);
-    const spare = columns * rows - n;
-    if (size > best.size + 0.5 || (Math.abs(size - best.size) <= 0.5 && spare < best.spare)) best = { columns, rows, size, spare };
+/** Slots a control takes on its page. */
+export const slotsOf = b => (b?.wide ?? 1) * (b?.tall ?? 1);
+
+/** Puts controls into a number of columns, in order. Small ones fill the gaps that big ones leave. */
+function pack(items, columns) {
+  const taken = new Set(), places = [];
+  let first = 0, rows = 0;
+  for (const item of items) {
+    const wide = Math.min(item?.wide ?? 1, columns), tall = item?.tall ?? 1;
+    while (taken.has(first)) first++;
+    for (let at = first; ; at++) {
+      const x = at % columns, y = Math.floor(at / columns);
+      if (x + wide > columns) continue;
+      const cells = [];
+      for (let r = 0; r < tall; r++) for (let c = 0; c < wide; c++) cells.push((y + r) * columns + x + c);
+      if (cells.some(c => taken.has(c))) continue;
+      cells.forEach(c => taken.add(c));
+      places.push({ gridColumn: `${x + 1} / span ${wide}`, gridRow: `${y + 1} / span ${tall}` });
+      rows = Math.max(rows, y + tall);
+      break;
+    }
   }
-  return best;
+  return { columns, rows, places };
+}
+
+/** Columns, rows and places that give the controls the most room in a w by h area. */
+export function fitGrid(items, w, h, fixedColumns = 0) {
+  if (fixedColumns > 0) return pack(items, fixedColumns);
+  const slots = items.reduce((n, b) => n + slotsOf(b), 0);
+  const widest = items.reduce((n, b) => Math.max(n, b?.wide ?? 1), 1);
+  let best = null;
+  for (let columns = widest; columns <= Math.max(slots, widest); columns++) {
+    const grid = pack(items, columns);
+    const size = Math.min(w / columns, (h / grid.rows) * 1.12);
+    const spare = columns * grid.rows - slots;
+    if (!best || size > best.size + 0.5 || (Math.abs(size - best.size) <= 0.5 && spare < best.spare)) best = { ...grid, size, spare };
+  }
+  return best ?? { columns: 1, rows: 1, places: [] };
 }
 
 /** Black or white, whichever is easier to read on a colour. */
@@ -103,3 +130,18 @@ export function widgetText(button, value, watch) {
   }
   return null;
 }
+
+/** "#RRGGBB" for a hue from 0 to 360 and a saturation and brightness from 0 to 1. */
+export function hsvToHex(h, s, v) {
+  const part = n => { const k = (n + h / 60) % 6; return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255); };
+  return '#' + [5, 3, 1].map(n => part(n).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+export function hexToHsv(hex) {
+  const n = parseInt(hex.slice(1), 16), [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map(x => x / 255);
+  const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+  const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: h * 60, s: max ? d / max : 0, v: max };
+}
+
+export const swatches = ['#FFFFFF', '#B9C2D3', '#59637A', '#111318', '#F2606B', '#FF8F4A', '#FFC75A', '#8BD17C', '#4CC79A', '#4FC3D9', '#5AA9FF', '#8F9BFF', '#C58BFF', '#FF86B8'];

@@ -7,6 +7,7 @@ export const drag = { current: null };
 
 export function Tile({ button, preview }) {
   if (!button) return html`<div class="tile empty"></div>`;
+  if (button.kind) return html`<${KindTile} button=${button} />`;
   const live = button.widget && widgetText(button, { cpu: { s: '24%', v: 0.24 }, ram: { s: '51%', v: 0.51 }, battery: { s: '80%', v: 0.8 } }[button.widget]);
   return html`
     <div class=${cls('tile', button.style, preview && 'still')} style=${{ '--c': button.color ?? 'var(--screen)', '--v': live?.meter }}>
@@ -17,6 +18,26 @@ export function Tile({ button, preview }) {
 }
 
 const isLevel = turn => turn?.type === 'volume' || turn?.type === 'brightness';
+
+const Head = ({ of }) => html`<span class="k-head">${of.icon && html`<${Icon} name=${of.icon} />`}${of.label && html`<span class="lbl">${of.label}</span>`}</span>`;
+
+/** Sliders, pickers and the rest, with an example value. The deck draws them in kinds.js with the same classes. */
+function KindTile({ button: b }) {
+  const own = b.turn?.type === 'value';
+  const low = b.turn?.min ?? 0, high = b.turn?.max ?? 100, step = b.turn?.step || 1;
+  const sample = own ? +(low + Math.round((high - low) * 0.6 / step) * step).toFixed(6) + (b.turn.unit ?? '') : isLevel(b.turn) ? '60%' : '';
+  const style = { '--c': b.color ?? 'var(--screen)', '--v': 0.6 };
+  const face = o => html`${o.icon && html`<${Icon} name=${o.icon} />`}${(o.label || !o.icon) && html`<span class="lbl">${o.label || 'No name'}</span>`}`;
+  switch (b.kind) {
+    case 'slider': return html`<div class=${cls('tile kind k-slider', !own && !isLevel(b.turn) && 'k-free')} style=${style}><i class="k-fill"></i><div class="k-in"><${Head} of=${b} /><b>${sample}</b></div></div>`;
+    case 'stepper': return html`<div class="tile kind k-stepper" style=${style}><div class="k-in"><span class="k-part"><${Icon} name="minus" /></span><div class="k-mid"><b>${sample}</b><${Head} of=${b} /></div><span class="k-part"><${Icon} name="plus" /></span></div></div>`;
+    case 'picker': return b.view === 'row'
+      ? html`<div class="tile kind k-picker k-row" style=${style}>${b.label && html`<span class="k-title">${b.label}</span>`}<div class="k-in">${b.options?.length ? b.options.map((o, i) => html`<span class="k-part" key=${o.id} aria-pressed=${i === 0} style=${o.color && { '--c': o.color }}>${face(o)}</span>`) : html`<span class="lbl">No choices yet</span>`}</div></div>`
+      : html`<div class="tile kind k-picker k-list" style=${style}><span class="k-now">${b.icon && html`<${Icon} name=${b.icon} />`}<span class="lbl">Choose</span></span><span class="k-title">${b.label}</span><${Icon} name="chevrons-up-down" class="into" /></div>`;
+    case 'color': return html`<div class="tile kind k-color" style=${style}><span class="k-well unset"></span><span class="lbl">${b.label ?? 'Colour'}</span></div>`;
+    default: return html`<div class="tile kind k-pad" style=${style}><${Head} of=${b} /></div>`;
+  }
+}
 
 export function Knob({ dial, size }) {
   if (!dial) return html`<div class="dial"><div class="knob ghost" style=${{ width: size }}></div><span class="lbl">\u00a0</span></div>`;
@@ -77,12 +98,12 @@ function Strip({ label, items, current, kind, picked, open, pick, add }) {
 }
 
 /** Wraps a control so it can be picked, dragged and dropped on. */
-function Slot({ at, picked, pressed, control, pick, place, move, children }) {
+function Slot({ at, picked, pressed, control, pick, place, move, style, children }) {
   const [over, setOver] = useState(false);
   const accepts = () => drag.current && drag.current.kind === at.kind;
   return html`
     <div class=${cls('slot', picked?.kind === at.kind && picked.pageId === at.pageId && picked.index === at.index && 'picked', over && 'over', control && pressed === control.id && 'pressed')}
-      role="button" tabindex="0" aria-label=${control ? control.label || 'Control without a label' : 'Empty slot'} draggable=${!!control}
+      style=${style} role="button" tabindex="0" aria-label=${control ? control.label || 'Control without a label' : 'Empty slot'} draggable=${!!control}
       onClick=${() => pick(at)} onKeyDown=${e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(at); } }}
       onDragStart=${e => { drag.current = { kind: at.kind, from: at }; e.dataTransfer.setData('text/plain', control.label ?? ''); e.dataTransfer.effectAllowed = 'move'; }}
       onDragEnd=${() => { drag.current = null; }}
@@ -102,10 +123,10 @@ function ButtonGrid(props) {
     return () => watch.disconnect();
   }, []);
   if (page.dynamic) return html`<div class="device-grid self" ref=${ref}><p><${Icon} name="app-window" />Shows your open windows. Tap one to switch to it.</p></div>`;
-  const { columns, rows } = fitGrid(page.buttons.length, size?.w ?? 1, size?.h ?? 1, page.columns);
+  const { columns, rows, places } = fitGrid(page.buttons, size?.w ?? 1, size?.h ?? 1, page.columns);
   return html`
     <div class="device-grid" ref=${ref} style=${{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
-      ${size && page.buttons.map((b, i) => html`<${Slot} key=${i} ...${props} at=${{ kind: 'button', pageId: page.id, index: i }} control=${b}><${Tile} button=${b} /><//>`)}
+      ${size && page.buttons.map((b, i) => html`<${Slot} key=${i} ...${props} at=${{ kind: 'button', pageId: page.id, index: i }} control=${b} style=${places[i]}><${Tile} button=${b} /><//>`)}
     </div>`;
 }
 
