@@ -1,0 +1,20 @@
+{
+  "id": "teams", "name": "Microsoft Teams", "color": "#8A8FE8", "icon": "users", "apps": ["ms-teams.exe", "teams.exe"],
+  "pages": [
+    { "name": "Meeting", "dials": "Sound", "items": [
+      { "label": "Mute", "icon": "mic-off", "color": "#E8604C", "press": { "type": "keys", "keys": "Ctrl+Shift+M" } }, ["Camera", "video", "Ctrl+Shift+O"], ["Raise hand", "hand", "Ctrl+Shift+K"],
+      { "label": "Hold to talk", "icon": "mic", "color": "#58B8A6", "press": { "type": "keys", "keys": "Ctrl+Space", "mode": "hold" } },
+      ["Share screen", "screen-share", "Ctrl+Shift+E"], ["Accept with sound", "phone-incoming", "Ctrl+Shift+S"], ["Accept with video", "video", "Ctrl+Shift+A"], { "label": "Leave", "icon": "phone-off", "color": "#E8604C", "press": { "type": "keys", "keys": "Ctrl+Shift+H" } },
+      ["Activity", "bell", "Ctrl+1"], ["Chat", "message-square", "Ctrl+2"], ["Calendar", "calendar", "Ctrl+4"], ["Search", "search", "Ctrl+E"]
+    ] }
+  ],
+  "dialPages": [
+    { "name": "Sound", "items": [
+      { "label": "Meeting volume", "icon": "volume-2", "turn": { "type": "volume", "target": "focused", "step": 4 }, "press": { "type": "volume", "target": "focused", "op": "mute" } },
+      { "label": "Microphone", "icon": "mic", "turn": { "type": "volume", "target": "mic", "step": 4 }, "press": { "type": "volume", "target": "mic", "op": "mute" } },
+      { "label": "Speakers", "icon": "speaker", "turn": { "type": "volume", "target": "master", "step": 2 }, "press": { "type": "volume", "target": "master", "op": "mute" } },
+      { "label": "Scroll", "icon": "mouse", "turn": { "type": "scroll", "step": 1 } }, ["Zoom", "zoom-in", "Ctrl+Minus", "Ctrl+Equals", "Ctrl+0"], null
+    ] }
+  ],
+  "more": [["New chat", "square-pen", "Ctrl+N"], ["Decline call", "phone-off", "Ctrl+Shift+D"], ["Go to", "locate", "Ctrl+G"]]
+}

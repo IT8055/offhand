@@ -1,0 +1,16 @@
+{
+  "id": "explorer", "name": "File Explorer", "color": "#E9C46A", "icon": "folder", "apps": ["explorer.exe"],
+  "pages": [
+    { "name": "Files", "dials": "Browse", "items": [
+      ["Back", "arrow-left", "Alt+Left"], ["Forward", "arrow-right", "Alt+Right"], ["Up a folder", "arrow-up", "Alt+Up"], ["Address bar", "text-cursor-input", "Ctrl+L"],
+      ["New folder", "folder-plus", "Ctrl+Shift+N"], ["Rename", "pencil", "F2"], ["Copy path", "clipboard", "Ctrl+Shift+C"], ["Properties", "info", "Alt+Enter"],
+      ["New tab", "plus", "Ctrl+T"], ["Search", "search", "Ctrl+F"], ["Preview pane", "panel-right", "Alt+P"], ["Delete", "trash", "Delete"]
+    ] }
+  ],
+  "dialPages": [
+    { "name": "Browse", "items": [
+      ["Choose file", "move-vertical", "Up", "Down", "Enter"], { "label": "Icon size", "icon": "zoom-in", "turn": { "type": "scroll", "step": 1, "mods": "Ctrl", "invert": true } }, ["Tabs", "files", "Ctrl+Shift+Tab", "Ctrl+Tab", "Ctrl+W"],
+      { "label": "Scroll", "icon": "mouse", "turn": { "type": "scroll", "step": 1 } }, ["Back and forward", "arrow-left-right", "Alt+Left", "Alt+Right"], ["Undo and redo", "rotate-ccw-clock", "Ctrl+Z", "Ctrl+Y"]
+    ] }
+  ]
+}

@@ -1,0 +1,53 @@
+/* Offhand brand: ink surfaces, one warm signal colour, one type family used in two widths. */
+@font-face { font-family: "Instrument Sans"; src: url(fonts/instrument-sans.woff2) format("woff2"); font-weight: 400 700; font-stretch: 75% 100%; font-display: swap; }
+@font-face { font-family: "Instrument Sans"; src: url(fonts/instrument-sans-ext.woff2) format("woff2"); font-weight: 400 700; font-stretch: 75% 100%; font-display: swap; unicode-range: U+100-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0; }
+
+:root {
+  color-scheme: dark;
+  --bg: #111318;
+  --base-surface: #1b1f27;
+  --base-raised: #262b35;
+  --surface: var(--base-surface);
+  --raised: var(--base-raised);
+  --hover: #2b3242;
+  --line: #2f3747;
+  --text: #f1f3f8;
+  --muted: #9da6b8;
+  --brand: #ff8f4a;
+  --brand-2: #ffc75a;
+  --on-brand: #211003;
+  --danger: #f2606b;
+  --good: #4cc79a;
+  --shadow: 0 18px 50px rgb(4 6 10 / .5);
+  --font: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #edf0f5;
+  --base-surface: #ffffff;
+  --base-raised: #f1f3f7;
+  --hover: #e6eaf1;
+  --line: #d5dbe6;
+  --text: #171b24;
+  --muted: #59637a;
+  --brand: #d95f16;
+  --brand-2: #f0a02e;
+  --on-brand: #ffffff;
+  --danger: #cc3340;
+  --good: #1b8a62;
+  --shadow: 0 18px 50px rgb(40 50 70 / .18);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); font: 400 15px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* An icon is a mask, so it takes the current text colour. */
+.ico { display: inline-block; width: 20px; height: 20px; flex: none; background: currentColor; -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
+img.ico { background: none; -webkit-mask: none; mask: none; object-fit: contain; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

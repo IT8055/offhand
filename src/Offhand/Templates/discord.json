@@ -1,0 +1,18 @@
+{
+  "id": "discord", "name": "Discord", "color": "#8C94F2", "icon": "message-circle", "apps": ["discord.exe"],
+  "pages": [
+    { "name": "Chat", "dials": "Sound", "items": [
+      { "label": "Mute", "icon": "mic-off", "color": "#E8604C", "press": { "type": "keys", "keys": "Ctrl+Shift+M" } }, ["Deafen", "headphone-off", "Ctrl+Shift+D"], ["Find or jump", "search", "Ctrl+K"], ["Emoji", "face-grinning", "Ctrl+E"],
+      ["Mark as read", "check-check", "Esc"], ["Upload file", "upload", "Ctrl+Shift+U"], ["GIFs", "image", "Ctrl+G"], ["Answer call", "phone", "Ctrl+Enter"],
+      ["Previous channel", "chevron-up", "Alt+Up"], ["Next channel", "chevron-down", "Alt+Down"], ["Previous unread", "chevrons-up", "Alt+Shift+Up"], ["Next unread", "chevrons-down", "Alt+Shift+Down"]
+    ] }
+  ],
+  "dialPages": [
+    { "name": "Sound", "items": [
+      { "label": "Discord volume", "icon": "volume-2", "turn": { "type": "volume", "target": "discord.exe", "step": 4 }, "press": { "type": "volume", "target": "discord.exe", "op": "mute" } },
+      { "label": "Microphone", "icon": "mic", "turn": { "type": "volume", "target": "mic", "step": 4 }, "press": { "type": "volume", "target": "mic", "op": "mute" } },
+      { "label": "Speakers", "icon": "speaker", "turn": { "type": "volume", "target": "master", "step": 2 }, "press": { "type": "volume", "target": "master", "op": "mute" } },
+      ["Channel", "hash", "Alt+Up", "Alt+Down"], { "label": "Scroll", "icon": "mouse", "turn": { "type": "scroll", "step": 1 } }, ["Text size", "a-large-small", "Ctrl+Minus", "Ctrl+Equals", "Ctrl+0"]
+    ] }
+  ]
+}

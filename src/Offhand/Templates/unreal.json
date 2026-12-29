@@ -1,0 +1,17 @@
+{
+  "id": "unreal", "name": "Unreal Engine", "color": "#9FB2C8", "icon": "gamepad-2", "apps": ["unrealeditor.exe"],
+  "pages": [
+    { "name": "Level", "dials": "View", "items": [
+      ["Move", "move", "W"], ["Rotate", "rotate-3d", "E"], ["Scale", "scaling", "R"], ["Focus", "scan", "F"],
+      ["Play", "play", "Alt+P"], ["Simulate", "flask-conical", "Alt+S"], ["Stop", "square", "Esc"], ["Drop to floor", "arrow-down-to-line", "End"],
+      ["Content drawer", "folder", "Ctrl+Space"], ["Game view", "eye", "G"], ["Save", "save", "Ctrl+S"], ["Undo", "undo-2", "Ctrl+Z"]
+    ] }
+  ],
+  "dialPages": [
+    { "name": "View", "items": [
+      { "label": "Zoom", "icon": "zoom-in", "turn": { "type": "scroll", "step": 1, "invert": true } }, ["Undo and redo", "rotate-ccw-clock", "Ctrl+Z", "Ctrl+Y"], ["Grid size", "grid-3x3", "[", "]"],
+      { "label": "Volume", "icon": "volume-2", "turn": { "type": "volume", "target": "master", "step": 2 }, "press": { "type": "volume", "target": "master", "op": "mute" } }, null, null
+    ] }
+  ],
+  "more": [["Duplicate", "copy-plus", "Ctrl+D"], ["Group", "group", "Ctrl+G"], ["Hide", "eye-off", "H"], ["Show all", "eye", "Ctrl+H"], ["Full screen", "maximize", "F11"], ["Save all", "save-all", "Ctrl+Shift+S"], ["Lit view", "sun", "Alt+4"], ["Unlit view", "sun-dim", "Alt+3"], ["Wireframe", "grid-3x3", "Alt+2"], ["Compile", "hammer", "F7"]]
+}

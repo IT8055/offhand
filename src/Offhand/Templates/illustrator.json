@@ -1,0 +1,17 @@
+{
+  "id": "illustrator", "name": "Illustrator", "color": "#F2A33A", "icon": "pen-tool", "apps": ["illustrator.exe"],
+  "pages": [
+    { "name": "Draw", "dials": "Canvas", "items": [
+      ["Selection", "mouse-pointer-2", "V"], ["Direct select", "mouse-pointer", "A"], ["Pen", "pen-tool", "P"], ["Scissors", "scissors", "C"],
+      ["Rectangle", "square", "M"], ["Ellipse", "circle", "L"], ["Type", "type", "T"], ["Shape builder", "combine", "Shift+M"],
+      ["Eyedropper", "pipette", "I"], ["Swap fill and stroke", "arrow-left-right", "Shift+X"], ["Group", "group", "Ctrl+G"], ["Undo", "undo-2", "Ctrl+Z"]
+    ] }
+  ],
+  "dialPages": [
+    { "name": "Canvas", "items": [
+      ["Zoom", "zoom-in", "Ctrl+Minus", "Ctrl+Plus", "Ctrl+0"], ["Nudge sideways", "move-horizontal", "Left", "Right"], ["Nudge up and down", "move-vertical", "Down", "Up"],
+      ["Layer order", "layers", "Ctrl+[", "Ctrl+]"], ["Undo and redo", "rotate-ccw-clock", "Ctrl+Z", "Ctrl+Shift+Z"], ["Artboard", "frame", "Shift+PageUp", "Shift+PageDown"]
+    ] }
+  ],
+  "more": [["Outline view", "eye", "Ctrl+Y"], ["Make compound", "combine", "Ctrl+8"], ["Clipping mask", "square-dashed", "Ctrl+7"], ["Ungroup", "ungroup", "Ctrl+Shift+G"], ["Save", "save", "Ctrl+S"], ["Repeat transform", "repeat", "Ctrl+D"]]
+}

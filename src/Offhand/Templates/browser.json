@@ -1,0 +1,29 @@
+{
+  "id": "browser", "name": "Web browser", "color": "#6AA6E8", "icon": "globe", "apps": ["chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe"],
+  "pages": [
+    { "name": "Browse", "dials": "Page", "items": [
+      ["Back", "arrow-left", "Alt+Left"], ["Forward", "arrow-right", "Alt+Right"], ["Reload", "refresh-cw", "F5"], ["Address bar", "text-cursor-input", "Ctrl+L"],
+      ["New tab", "plus", "Ctrl+T"], ["Close tab", "x", "Ctrl+W"], ["Reopen tab", "rotate-ccw-clock", "Ctrl+Shift+T"], ["Find on page", "search", "Ctrl+F"],
+      ["Previous tab", "chevron-left", "Ctrl+Shift+Tab"], ["Next tab", "chevron-right", "Ctrl+Tab"], ["Bookmark", "bookmark", "Ctrl+D"], ["Full screen", "maximize", "F11"]
+    ] },
+    { "name": "Video", "dials": "Video", "items": [
+      ["Play or pause", "play", "K"], ["Back 10 seconds", "rewind", "J"], ["Forward 10 seconds", "fast-forward", "L"], ["Full screen", "maximize", "F"],
+      ["Mute", "volume-x", "M"], ["Captions", "captions", "C"], ["Slower", "gauge", "Shift+,"], ["Faster", "gauge", "Shift+."],
+      ["Next video", "skip-forward", "Shift+N"], ["Theatre mode", "rectangle-horizontal", "T"], ["Mini player", "picture-in-picture-2", "I"], ["From the start", "skip-back", "0"]
+    ] }
+  ],
+  "dialPages": [
+    { "name": "Page", "items": [
+      { "label": "Scroll", "icon": "mouse", "turn": { "type": "scroll", "step": 1 }, "press": { "type": "keys", "keys": "Home" } }, ["Tabs", "files", "Ctrl+Shift+Tab", "Ctrl+Tab", "Ctrl+W"], ["Zoom", "zoom-in", "Ctrl+Minus", "Ctrl+Plus", "Ctrl+0"],
+      ["Back and forward", "arrow-left-right", "Alt+Left", "Alt+Right"], ["Page up and down", "move-vertical", "PageUp", "PageDown"],
+      { "label": "Volume", "icon": "volume-2", "turn": { "type": "volume", "target": "focused", "step": 4 }, "press": { "type": "volume", "target": "focused", "op": "mute" } }
+    ] },
+    { "name": "Video", "view": "wheel", "items": [
+      ["Skip 5 seconds", "timer", "Left", "Right", "K"], ["Skip 10 seconds", "fast-forward", "J", "L", "K"], ["Frame", "film", ",", ".", "K"],
+      { "label": "Volume", "icon": "volume-2", "turn": { "type": "volume", "target": "focused", "step": 2 }, "press": { "type": "volume", "target": "focused", "op": "mute" } }
+    ] }
+  ],
+  "more": [
+    ["New window", "app-window", "Ctrl+N"], ["Private window", "eye-off", "Ctrl+Shift+N"], ["Downloads", "download", "Ctrl+J"], ["History", "rotate-ccw-clock", "Ctrl+H"], ["Developer tools", "code-xml", "F12"], ["Print", "printer", "Ctrl+P"], ["Hard reload", "refresh-ccw", "Ctrl+Shift+R"]
+  ]
+}

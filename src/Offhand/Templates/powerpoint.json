@@ -1,0 +1,21 @@
+{
+  "id": "powerpoint", "name": "PowerPoint", "color": "#E0704A", "icon": "presentation", "apps": ["powerpnt.exe"],
+  "pages": [
+    { "name": "Present", "dials": "Slides", "items": [
+      ["Start show", "play", "F5"], ["From this slide", "step-forward", "Shift+F5"], ["Previous", "chevron-left", "PageUp"], ["Next", "chevron-right", "PageDown"],
+      ["Black screen", "monitor-off", "B"], ["White screen", "monitor", "W"], ["Laser pointer", "target", "Ctrl+L"], ["Pen", "pen", "Ctrl+P"],
+      ["All slides", "layout-grid", "G"], ["Erase drawings", "eraser", "E"], ["First slide", "skip-back", "Home"], ["End show", "x", "Esc"]
+    ] },
+    { "name": "Design", "dials": "Slides", "items": [
+      ["New slide", "plus", "Ctrl+M"], ["Duplicate", "copy-plus", "Ctrl+D"], ["Group", "group", "Ctrl+G"], ["Ungroup", "ungroup", "Ctrl+Shift+G"],
+      ["Bring forward", "bring-to-front", "Ctrl+]"], ["Send back", "send-to-back", "Ctrl+["], ["Copy format", "paintbrush", "Ctrl+Shift+C"], ["Paste format", "paint-roller", "Ctrl+Shift+V"],
+      ["Undo", "undo-2", "Ctrl+Z"], ["Bold", "type", "Ctrl+B"], ["Text box size", "a-large-small", "Ctrl+Shift+."], ["Save", "save", "Ctrl+S"]
+    ] }
+  ],
+  "dialPages": [
+    { "name": "Slides", "items": [
+      ["Slide", "presentation", "PageUp", "PageDown"], ["Nudge sideways", "move-horizontal", "Left", "Right"], ["Nudge up and down", "move-vertical", "Down", "Up"],
+      ["Undo and redo", "rotate-ccw-clock", "Ctrl+Z", "Ctrl+Y"], ["Font size", "a-large-small", "Ctrl+Shift+,", "Ctrl+Shift+."], { "label": "Zoom", "icon": "zoom-in", "turn": { "type": "scroll", "step": 1, "mods": "Ctrl", "invert": true } }
+    ] }
+  ]
+}

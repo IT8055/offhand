@@ -1,0 +1,59 @@
+{
+  "id": "default", "name": "Everyday", "isDefault": true, "color": "#E9B44C", "icon": "layout-grid", "apps": [],
+  "pages": [
+    { "name": "Everyday", "dials": "Sound and scroll", "items": [
+      { "widget": "clock" },
+      { "label": "Open windows", "icon": "app-window", "press": { "type": "nav", "op": "page", "target": "Open windows" } },
+      { "label": "Volume mixer", "icon": "sliders-vertical", "press": { "type": "nav", "op": "dials", "target": "Mixer" } },
+      { "label": "Lock", "icon": "lock", "color": "#E8604C", "press": { "type": "system", "op": "lock" } },
+      { "label": "Previous", "icon": "skip-back", "press": { "type": "media", "op": "prev" } },
+      { "label": "Play or pause", "icon": "play", "color": "#58B8A6", "press": { "type": "media", "op": "playPause" } },
+      { "label": "Next", "icon": "skip-forward", "press": { "type": "media", "op": "next" } },
+      { "label": "Mute mic", "icon": "mic-off", "color": "#E8604C", "press": { "type": "volume", "target": "mic", "op": "mute" } },
+      { "label": "Screenshot", "icon": "scan", "press": { "type": "system", "op": "screenshot" } },
+      { "label": "Clipboard", "icon": "clipboard-list", "press": { "type": "system", "op": "clipboard" } },
+      { "label": "Emoji", "icon": "face-grinning", "press": { "type": "system", "op": "emoji" } },
+      { "label": "Show desktop", "icon": "monitor", "press": { "type": "system", "op": "desktop" } }
+    ] },
+    { "name": "Windows", "items": [
+      { "label": "Snap left", "icon": "panel-left", "press": { "type": "system", "op": "snapLeft" } },
+      { "label": "Maximise", "icon": "maximize", "press": { "type": "system", "op": "maximize" } },
+      { "label": "Snap right", "icon": "panel-right", "press": { "type": "system", "op": "snapRight" } },
+      { "label": "Next monitor", "icon": "monitor-up", "press": { "type": "system", "op": "nextMonitor" } },
+      { "label": "Stay on top", "icon": "pin", "press": { "type": "system", "op": "onTop" } },
+      { "label": "Minimise", "icon": "minus", "press": { "type": "system", "op": "minimize" } },
+      { "label": "Close window", "icon": "x", "color": "#E8604C", "press": { "type": "system", "op": "close" } },
+      { "label": "Task view", "icon": "layers", "press": { "type": "system", "op": "taskView" } },
+      { "label": "Previous desktop", "icon": "arrow-left", "press": { "type": "system", "op": "prevDesktop" } },
+      { "label": "Next desktop", "icon": "arrow-right", "press": { "type": "system", "op": "nextDesktop" } },
+      { "label": "New desktop", "icon": "plus", "press": { "type": "system", "op": "newDesktop" } },
+      { "label": "Close desktop", "icon": "monitor-x", "press": { "type": "system", "op": "closeDesktop" } }
+    ] },
+    { "name": "This PC", "items": [
+      { "label": "Processor", "widget": "cpu" },
+      { "label": "Memory", "widget": "ram" },
+      { "widget": "date" },
+      { "label": "Stopwatch", "widget": "stopwatch" },
+      { "label": "Explorer", "icon": "folder", "press": { "type": "system", "op": "explorer" } },
+      { "label": "Search", "icon": "search", "press": { "type": "system", "op": "search" } },
+      { "label": "Settings", "icon": "settings", "press": { "type": "system", "op": "settings" } },
+      { "label": "Task Manager", "icon": "activity", "press": { "type": "system", "op": "taskManager" } },
+      { "label": "Undo", "icon": "undo-2", "repeat": true, "press": { "type": "keys", "keys": "Ctrl+Z" } },
+      { "label": "Copy", "icon": "copy", "press": { "type": "keys", "keys": "Ctrl+C" } },
+      { "label": "Paste", "icon": "clipboard-paste", "press": { "type": "keys", "keys": "Ctrl+V" } },
+      { "label": "Screens off", "icon": "monitor-off", "press": { "type": "system", "op": "displayOff" } }
+    ] },
+    { "name": "Open windows", "folder": true, "dynamic": "windows", "items": [] }
+  ],
+  "dialPages": [
+    { "name": "Sound and scroll", "items": [
+      { "label": "Volume", "icon": "volume-2", "turn": { "type": "volume", "target": "master", "step": 2 }, "press": { "type": "volume", "target": "master", "op": "mute" } },
+      { "label": "This program", "icon": "app-window", "turn": { "type": "volume", "target": "focused", "step": 4 }, "press": { "type": "volume", "target": "focused", "op": "mute" } },
+      { "label": "Brightness", "icon": "sun", "turn": { "type": "brightness", "step": 5 }, "press": { "type": "brightness", "op": "set", "value": 50 } },
+      { "label": "Scroll", "icon": "mouse", "turn": { "type": "scroll", "step": 1 }, "press": { "type": "keys", "keys": "Home" } },
+      { "label": "Zoom", "icon": "zoom-in", "turn": { "type": "scroll", "step": 1, "mods": "Ctrl", "invert": true }, "press": { "type": "keys", "keys": "Ctrl+0" } },
+      { "label": "Undo and redo", "icon": "rotate-ccw-clock", "speed": 0.5, "turn": { "type": "pair", "left": { "type": "keys", "keys": "Ctrl+Z" }, "right": { "type": "keys", "keys": "Ctrl+Y" } } }
+    ] },
+    { "name": "Mixer", "view": "faders", "dynamic": "mixer", "items": [] }
+  ]
+}

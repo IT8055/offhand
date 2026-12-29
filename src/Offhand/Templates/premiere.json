@@ -1,0 +1,20 @@
+{
+  "id": "premiere", "name": "Premiere Pro", "color": "#B58CFF", "icon": "film", "apps": ["adobe premiere pro.exe"],
+  "pages": [
+    { "name": "Edit", "dials": "Timeline", "items": [
+      ["Selection", "mouse-pointer-2", "V"], ["Razor", "slice", "C"], ["Ripple edit", "move-horizontal", "B"], ["Cut at playhead", "scissors", "Ctrl+K"],
+      ["Mark in", "chevron-first", "I"], ["Mark out", "chevron-last", "O"], ["Insert", "between-horizontal-start", ","], ["Overwrite", "replace", "."],
+      ["Ripple delete", "trash", "Shift+Delete"], ["Snap", "magnet", "S"], ["Add marker", "bookmark", "M"], ["Undo", "undo-2", "Ctrl+Z"]
+    ] }
+  ],
+  "dialPages": [
+    { "name": "Timeline", "items": [
+      ["Frame", "film", "Left", "Right", "Space"], ["Five frames", "timer", "Shift+Left", "Shift+Right"], ["Edit point", "scissors", "Up", "Down"],
+      ["Zoom", "zoom-in", "Minus", "Equals", "\\"], ["Clip volume", "volume-2", "[", "]"], ["Undo and redo", "rotate-ccw-clock", "Ctrl+Z", "Ctrl+Shift+Z"]
+    ] },
+    { "name": "Jog", "view": "wheel", "items": [
+      ["Frame", "film", "Left", "Right", "Space"], ["Five frames", "timer", "Shift+Left", "Shift+Right", "Space"], ["Edit point", "scissors", "Up", "Down", "Space"]
+    ] }
+  ],
+  "more": [["Play backwards", "rewind", "J"], ["Stop", "pause", "K"], ["Play forwards", "fast-forward", "L"], ["Speed", "gauge", "Ctrl+R"], ["Add transition", "blend", "Ctrl+D"], ["Export", "upload", "Ctrl+M"], ["Render preview", "film", "Enter"], ["Save", "save", "Ctrl+S"]]
+}

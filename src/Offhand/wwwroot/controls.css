@@ -1,0 +1,77 @@
+/* Buttons and dials, shared by the deck and the editor preview. */
+.tile {
+  --c: var(--screen);
+  container-type: size;
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7%;
+  min-width: 0; min-height: 0; width: 100%; height: 100%;
+  padding: 6px; overflow: hidden;
+  border-radius: clamp(12px, 2.4vmin, 20px);
+  background: var(--tile);
+  color: var(--text);
+  text-align: center;
+  transition: transform .12s ease-out, background-color .16s;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.tile .ico { width: min(34cqmin, 52px); height: min(34cqmin, 52px); color: var(--ic); }
+.tile { --tile: var(--surface); --ic: color-mix(in oklab, var(--c) 82%, var(--text)); }
+.tile .lbl {
+  max-width: 100%; padding: 0 2px;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  font-size: clamp(11px, 13.5cqmin, 18px); line-height: 1.15; font-weight: 550; font-stretch: 86%;
+  overflow-wrap: anywhere; hyphens: auto; text-wrap: balance;
+}
+.tile .big { font-size: min(30cqmin, 46px); line-height: 1; font-weight: 600; font-stretch: 82%; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.tile .big + .lbl { color: var(--muted); }
+.tile .meter { width: 62%; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.tile .meter i { display: block; height: 100%; width: calc(var(--v, 0) * 100%); background: var(--c); border-radius: inherit; transition: width .4s; }
+.tile.solid { --tile: color-mix(in oklab, var(--c) 78%, #000 10%); --ic: #fff; color: #fff; }
+.tile.app .ico { width: min(40cqmin, 56px); height: min(40cqmin, 56px); }
+.tile.image { padding: 0; }
+.tile.image .ico { width: 100%; height: 100%; object-fit: cover; }
+.tile.image .lbl { position: absolute; inset: auto 0 0; padding: 16px 6px 6px; color: #fff; background: linear-gradient(transparent, rgb(0 0 0 / .72)); -webkit-line-clamp: 1; }
+.tile.empty { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 55%, transparent); }
+.tile .more { position: absolute; right: 9px; top: 9px; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); }
+.tile .into { position: absolute; right: 7px; top: 7px; width: 14px; height: 14px; color: var(--muted); }
+.tile.on { background: color-mix(in oklab, var(--c) 26%, var(--surface)); box-shadow: inset 0 0 0 2px var(--c); }
+.tile.down { transform: scale(.955); background: color-mix(in oklab, var(--c) 34%, var(--surface)); transition-duration: .03s; }
+
+/* Dials */
+.dial { --c: var(--screen); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 0; user-select: none; -webkit-user-select: none; }
+.knob { position: relative; flex: 0 1 auto; aspect-ratio: 1; touch-action: none; cursor: grab; border-radius: 50%; }
+.knob:active { cursor: grabbing; }
+.knob svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.knob .track { fill: none; stroke: var(--line); stroke-width: 5; stroke-linecap: round; }
+.knob .value { fill: none; stroke: var(--c); stroke-width: 5; stroke-linecap: round; transition: stroke-dashoffset .08s linear; }
+.knob .ticks { fill: none; stroke: color-mix(in srgb, var(--muted) 55%, transparent); stroke-width: 5; }
+.knob .trail { fill: none; stroke: var(--c); stroke-width: 5; stroke-linecap: round; }
+.knob .cap { fill: var(--raised); stroke: var(--line); stroke-width: 1; transition: fill .12s; }
+.knob .mark { stroke: var(--c); stroke-width: 5; stroke-linecap: round; }
+.knob .turn { transform-origin: 50px 50px; }
+.knob .mid { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font-weight: 600; font-stretch: 84%; font-variant-numeric: tabular-nums; }
+.knob .mid .ico { width: 26%; height: 26%; color: var(--text); }
+.knob.down .cap { fill: color-mix(in oklab, var(--c) 28%, var(--raised)); }
+.dial.off .value, .dial.off .mark { stroke: var(--muted); }
+.dial.off .mid { color: var(--muted); }
+.dial .lbl { max-width: 100%; font-size: 12.5px; line-height: 1.2; font-weight: 550; font-stretch: 84%; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Faders */
+.fader { --c: var(--screen); display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 62px; min-height: 0; flex: 1 1 0; max-width: 120px; user-select: none; -webkit-user-select: none; }
+.fader .rail { position: relative; flex: 1; width: 100%; min-height: 60px; border-radius: 16px; background: var(--raised); overflow: hidden; touch-action: none; cursor: ns-resize; }
+.fader .rail i { position: absolute; inset: auto 0 0; height: calc(var(--v, 0) * 100%); background: color-mix(in oklab, var(--c) 88%, var(--raised)); transition: height .06s linear; }
+.fader b { text-align: center; min-height: 18px; font-size: 14px; line-height: 18px; font-weight: 600; font-stretch: 84%; font-variant-numeric: tabular-nums; pointer-events: none; }
+.fader .rail.free i { inset: calc(50% - 22px + var(--dy, 0px)) 10px auto; height: 44px; border-radius: 12px; }
+.fader.off .rail i { background: var(--line); }
+.fader .push { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; min-height: 48px; }
+.fader .push .ico { width: 24px; height: 24px; }
+.fader .lbl { max-width: 100%; font-size: 12px; line-height: 1.2; font-stretch: 82%; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Jog wheel */
+.wheel { display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 0; }
+.wheel .chips { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.wheel .chips button { padding: 7px 13px; border-radius: 999px; background: var(--raised); color: var(--muted); font-size: 13px; font-weight: 550; font-stretch: 88%; }
+.wheel .chips button[aria-pressed="true"] { background: var(--screen); color: var(--on-screen); }
+.wheel .room { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
+.wheel .knob { width: min(100cqw, 100cqh); }
+.wheel .knob .mid { font-size: min(9cqmin, 26px); }
+.wheel .knob .mid .ico { width: 15%; height: 15%; }

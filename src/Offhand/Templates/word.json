@@ -1,0 +1,17 @@
+{
+  "id": "word", "name": "Word", "color": "#5B8FE0", "icon": "file-text", "apps": ["winword.exe"],
+  "pages": [
+    { "name": "Write", "dials": "Text", "items": [
+      ["Bold", "type", "Ctrl+B"], ["Italic", "slash", "Ctrl+I"], ["Underline", "underline", "Ctrl+U"], ["Clear formatting", "eraser", "Ctrl+Space"],
+      ["Heading 1", "heading-1", "Ctrl+Alt+1"], ["Heading 2", "heading-2", "Ctrl+Alt+2"], ["Normal text", "text-align-start", "Ctrl+Shift+N"], ["Bullets", "list", "Ctrl+Shift+L"],
+      ["Comment", "message-square", "Ctrl+Alt+M"], ["Track changes", "file-pen", "Ctrl+Shift+E"], ["Undo", "undo-2", "Ctrl+Z"], ["Save", "save", "Ctrl+S"]
+    ] }
+  ],
+  "dialPages": [
+    { "name": "Text", "items": [
+      { "label": "Scroll", "icon": "mouse", "turn": { "type": "scroll", "step": 1 } }, ["Font size", "a-large-small", "Ctrl+Shift+,", "Ctrl+Shift+."], { "label": "Zoom", "icon": "zoom-in", "turn": { "type": "scroll", "step": 1, "mods": "Ctrl", "invert": true } },
+      ["Undo and redo", "rotate-ccw-clock", "Ctrl+Z", "Ctrl+Y"], ["Word", "text-cursor", "Ctrl+Left", "Ctrl+Right"], ["Select word", "square-dashed", "Ctrl+Shift+Left", "Ctrl+Shift+Right"]
+    ] }
+  ],
+  "more": [["Find", "search", "Ctrl+F"], ["Replace", "replace", "Ctrl+H"], ["Page break", "separator-horizontal", "Ctrl+Enter"], ["Insert link", "link", "Ctrl+K"], ["Centre", "text-align-center", "Ctrl+E"], ["Justify", "text-align-justify", "Ctrl+J"], ["Spelling", "spell-check", "F7"], ["Word count", "hash", "Ctrl+Shift+G"], ["Update fields", "refresh-cw", "F9"]]
+}

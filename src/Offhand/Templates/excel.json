@@ -1,0 +1,22 @@
+{
+  "id": "excel", "name": "Excel", "color": "#3FA66B", "icon": "table-2", "apps": ["excel.exe"],
+  "pages": [
+    { "name": "Cells", "dials": "Sheet", "items": [
+      ["Edit cell", "pencil", "F2"], ["Sum", "sigma", "Alt+Equals"], ["Fill down", "arrow-down-to-line", "Ctrl+D"], ["Fill right", "arrow-right-to-line", "Ctrl+R"],
+      ["Filter", "funnel", "Ctrl+Shift+L"], ["Make table", "table-2", "Ctrl+T"], ["Insert", "plus", "Ctrl+Shift+Plus"], ["Delete", "minus", "Ctrl+Minus"],
+      ["Paste special", "clipboard-paste", "Ctrl+Alt+V"], ["Lock reference", "dollar-sign", "F4"], ["Undo", "undo-2", "Ctrl+Z"], ["Save", "save", "Ctrl+S"]
+    ] },
+    { "name": "Format", "dials": "Sheet", "items": [
+      ["Bold", "type", "Ctrl+B"], ["Format cells", "settings-2", "Ctrl+1"], ["Currency", "banknote", "Ctrl+Shift+4"], ["Percent", "percent", "Ctrl+Shift+5"],
+      ["Date", "calendar", "Ctrl+Shift+3"], ["Today", "calendar-days", "Ctrl+;"], ["Select column", "columns-3", "Ctrl+Space"], ["Select row", "rows-3", "Shift+Space"],
+      ["Hide rows", "eye-off", "Ctrl+9"], ["Hide columns", "eye-off", "Ctrl+0"], ["New sheet", "file-plus", "Shift+F11"], ["Recalculate", "refresh-cw", "F9"]
+    ] }
+  ],
+  "dialPages": [
+    { "name": "Sheet", "items": [
+      ["Row", "move-vertical", "Up", "Down"], ["Column", "move-horizontal", "Left", "Right"], ["Sheet", "files", "Ctrl+PageUp", "Ctrl+PageDown"],
+      { "label": "Zoom", "icon": "zoom-in", "turn": { "type": "scroll", "step": 1, "mods": "Ctrl", "invert": true } }, ["Undo and redo", "rotate-ccw-clock", "Ctrl+Z", "Ctrl+Y"], ["Select rows", "square-dashed", "Shift+Up", "Shift+Down"]
+    ] }
+  ],
+  "more": [["Go to", "locate", "Ctrl+G"], ["Find", "search", "Ctrl+F"], ["Replace", "replace", "Ctrl+H"], ["Insert link", "link", "Ctrl+K"], ["Show formulas", "sigma", "Ctrl+`"], ["Flash fill", "wand-sparkles", "Ctrl+E"], ["Name manager", "tag", "Ctrl+F3"], ["Chart", "chart-column", "Alt+F1"]]
+}

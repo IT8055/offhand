@@ -1,0 +1,21 @@
+{
+  "id": "audacity", "name": "Audacity", "color": "#F2C230", "icon": "audio-lines", "apps": ["audacity.exe"],
+  "pages": [
+    { "name": "Edit", "dials": "Timeline", "items": [
+      { "label": "Record", "icon": "circle-dot", "color": "#E8604C", "press": { "type": "keys", "keys": "R" } }, ["Play or stop", "play", "Space"], ["Pause", "pause", "P"], ["Loop", "repeat", "L"],
+      ["Split", "scissors", "Ctrl+I"], ["Cut", "scissors", "Ctrl+X"], ["Delete", "trash", "Delete"], ["Silence", "volume-x", "Ctrl+L"],
+      ["Trim to selection", "crop", "Ctrl+T"], ["Add label", "tag", "Ctrl+B"], ["Repeat effect", "wand-sparkles", "Ctrl+R"], ["Undo", "undo-2", "Ctrl+Z"]
+    ] },
+    { "name": "View", "dials": "Timeline", "items": [
+      ["Fit to width", "arrows-to-axis-horizontal", "Ctrl+F"], ["Zoom to selection", "scan", "Ctrl+E"], ["Normal zoom", "search", "Ctrl+2"], ["Select all", "square-dashed", "Ctrl+A"],
+      ["To start", "skip-back", "Home"], ["To end", "skip-forward", "End"], ["Select to start", "arrow-left-to-line", "Shift+Home"], ["Select to end", "arrow-right-to-line", "Shift+End"],
+      ["Mute track", "volume-x", "Shift+U"], ["Solo track", "headphones", "Shift+S"], ["Export", "upload", "Ctrl+Shift+E"], ["Save", "save", "Ctrl+S"]
+    ] }
+  ],
+  "dialPages": [
+    { "name": "Timeline", "items": [
+      ["Cursor", "move-horizontal", "Left", "Right", "Space"], ["Zoom", "zoom-in", "Ctrl+3", "Ctrl+1", "Ctrl+F"], ["Grow selection", "square-dashed", "Shift+Left", "Shift+Right"],
+      ["Jump", "fast-forward", "Shift+,", "Shift+."], ["Undo and redo", "rotate-ccw-clock", "Ctrl+Z", "Ctrl+Shift+Z"], ["Track", "list-music", "Up", "Down"]
+    ] }
+  ]
+}

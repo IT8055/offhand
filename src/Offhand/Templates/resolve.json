@@ -1,0 +1,33 @@
+{
+  "id": "resolve", "name": "DaVinci Resolve", "color": "#E8604C", "icon": "clapperboard", "apps": ["resolve.exe"],
+  "pages": [
+    { "name": "Edit", "dials": "Timeline", "items": [
+      ["Selection", "mouse-pointer-2", "A"], ["Blade", "slice", "B"], ["Trim", "move-horizontal", "T"], ["Split at playhead", "scissors", "Ctrl+B"],
+      ["Mark in", "chevron-first", "I"], ["Mark out", "chevron-last", "O"], ["Insert", "between-horizontal-start", "F9"], ["Overwrite", "replace", "F10"],
+      ["Ripple delete", "trash", "Shift+Backspace"], ["Snapping", "magnet", "N"], ["Add marker", "bookmark", "M"], ["Undo", "undo-2", "Ctrl+Z"]
+    ] },
+    { "name": "Play", "dials": "Shuttle", "items": [
+      ["Reverse", "rewind", "J"], ["Stop", "pause", "K"], ["Forward", "fast-forward", "L"], ["Play or stop", "play", "Space"],
+      ["Go to in", "chevron-first", "Shift+I"], ["Go to out", "chevron-last", "Shift+O"], ["Start", "skip-back", "Home"], ["End", "skip-forward", "End"],
+      ["Play around", "repeat", "/"], ["Loop", "repeat-2", "Ctrl+/"], ["Full screen", "maximize", "Ctrl+F"], ["Fit timeline", "arrows-to-axis-horizontal", "Shift+Z"]
+    ] },
+    { "name": "Workspaces", "items": [
+      ["Media", "folder", "Shift+2"], ["Cut", "scissors", "Shift+3"], ["Edit", "film", "Shift+4"], ["Fusion", "wand-sparkles", "Shift+5"],
+      ["Colour", "palette", "Shift+6"], ["Fairlight", "audio-lines", "Shift+7"], ["Deliver", "upload", "Shift+8"], ["Save", "save", "Ctrl+S"],
+      ["Add serial node", "git-commit-horizontal", "Alt+S"], ["Add parallel node", "git-fork", "Alt+P"], ["Bypass grades", "eye-off", "Shift+D"], ["Grab still", "camera", "Ctrl+Alt+G"]
+    ] }
+  ],
+  "dialPages": [
+    { "name": "Timeline", "items": [
+      ["Frame", "film", "Left", "Right", "Space"], ["Second", "timer", "Shift+Left", "Shift+Right"], ["Edit point", "scissors", "Up", "Down"],
+      ["Zoom", "zoom-in", "Ctrl+Minus", "Ctrl+Plus", "Shift+Z"], ["Nudge clip", "move-horizontal", ",", "."], ["Undo and redo", "rotate-ccw-clock", "Ctrl+Z", "Ctrl+Shift+Z"]
+    ] },
+    { "name": "Shuttle", "view": "wheel", "items": [
+      ["Frame", "film", "Left", "Right", "Space"], ["Second", "timer", "Shift+Left", "Shift+Right", "Space"], ["Edit point", "scissors", "Up", "Down", "Space"], ["Marker", "bookmark", "Shift+Up", "Shift+Down", "M"]
+    ] }
+  ],
+  "more": [
+    ["Dynamic trim", "move-horizontal", "W"], ["Append", "between-horizontal-end", "Shift+F12"], ["Replace", "replace", "F11"], ["Add transition", "blend", "Ctrl+T"], ["Link clips", "link", "Ctrl+Alt+L"], ["Retime", "gauge", "Ctrl+R"],
+    ["Select forward", "arrow-right-to-line", "Alt+Y"], ["Mark clip", "brackets", "X"], ["Clear in and out", "x", "Alt+X"], ["Match frame", "frame", "F"], ["Enable clip", "eye", "D"], ["Wipe still", "columns-2", "Ctrl+W"]
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "blender", "name": "Blender", "color": "#F0883A", "icon": "box", "apps": ["blender.exe"],
+  "pages": [
+    { "name": "Object", "dials": "View", "items": [
+      ["Edit mode", "square-dashed", "Tab"], ["Grab", "move", "G"], ["Rotate", "rotate-3d", "R"], ["Scale", "scaling", "S"],
+      ["Add", "plus", "Shift+A"], ["Duplicate", "copy-plus", "Shift+D"], ["Delete", "trash", "X"], ["Undo", "undo-2", "Ctrl+Z"],
+      ["Apply", "check", "Ctrl+A"], ["Hide", "eye-off", "H"], ["Show all", "eye", "Alt+H"], ["Search", "search", "F3"]
+    ] },
+    { "name": "Mesh", "dials": "View", "items": [
+      ["Vertices", "circle-dot", "1"], ["Edges", "minus", "2"], ["Faces", "square", "3"], ["Extrude", "arrow-up-from-line", "E"],
+      ["Bevel", "pen-tool", "Ctrl+B"], ["Loop cut", "slice", "Ctrl+R"], ["Inset", "frame", "I"], ["Knife", "scissors", "K"],
+      ["Fill", "paint-bucket", "F"], ["Merge", "merge", "M"], ["Unwrap", "map", "U"], ["Recalculate normals", "arrow-up-right", "Shift+N"]
+    ] },
+    { "name": "View", "dials": "Animate", "items": [
+      ["Front", "square", "Num1"], ["Side", "square", "Num3"], ["Top", "square", "Num7"], ["Camera", "camera", "Num0"],
+      ["Frame selected", "scan", "NumDecimal"], ["Perspective", "box", "Num5"], ["Shading", "palette", "Z"], ["X-ray", "scan-eye", "Alt+Z"],
+      ["Tools panel", "panel-left", "T"], ["Side panel", "panel-right", "N"], ["Render", "image", "F12"], ["Save", "save", "Ctrl+S"]
+    ] }
+  ],
+  "dialPages": [
+    { "name": "View", "items": [
+      { "label": "Zoom", "icon": "zoom-in", "turn": { "type": "scroll", "step": 1, "invert": true }, "press": { "type": "keys", "keys": "Home" } },
+      ["Orbit sideways", "rotate-3d", "Num4", "Num6"], ["Orbit up and down", "move-3d", "Num2", "Num8"],
+      { "label": "Undo and redo", "icon": "rotate-ccw-clock", "speed": 0.5, "turn": { "type": "pair", "left": { "type": "keys", "keys": "Ctrl+Z" }, "right": { "type": "keys", "keys": "Ctrl+Shift+Z" } } },
+      ["Pan sideways", "move-horizontal", "Ctrl+Num4", "Ctrl+Num6"], ["Select more or less", "square-dashed", "Ctrl+NumSubtract", "Ctrl+NumAdd"]
+    ] },
+    { "name": "Animate", "items": [
+      ["Frame", "film", "Left", "Right", "Space"], ["Keyframe", "key-round", "Down", "Up", "I"], ["Start and end", "skip-forward", "Shift+Left", "Shift+Right"],
+      { "label": "Zoom", "icon": "zoom-in", "turn": { "type": "scroll", "step": 1, "invert": true } },
+      { "label": "Undo and redo", "icon": "rotate-ccw-clock", "speed": 0.5, "turn": { "type": "pair", "left": { "type": "keys", "keys": "Ctrl+Z" }, "right": { "type": "keys", "keys": "Ctrl+Shift+Z" } } },
+      { "label": "Volume", "icon": "volume-2", "turn": { "type": "volume", "target": "master", "step": 2 }, "press": { "type": "volume", "target": "master", "op": "mute" } }
+    ] }
+  ],
+  "more": [
+    ["Join", "combine", "Ctrl+J"], ["Separate", "split", "P"], ["Parent", "link", "Ctrl+P"], ["Move to collection", "folder", "M"], ["Proportional edit", "circle-dashed", "O"], ["Snap", "magnet", "Shift+Tab"],
+    ["Local view", "scan", "NumDivide"], ["Insert keyframe", "key-round", "I"], ["Play animation", "play", "Space"], ["Render animation", "film", "Ctrl+F12"], ["Repeat last", "repeat", "Shift+R"], ["Select linked", "link", "L"]
+  ]
+}

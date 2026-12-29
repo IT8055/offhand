@@ -1,0 +1,40 @@
+{
+  "id": "photoshop", "name": "Photoshop", "color": "#31A8FF", "icon": "image", "apps": ["photoshop.exe"],
+  "pages": [
+    { "name": "Tools", "dials": "Brush", "items": [
+      ["Move", "move", "V"], ["Brush", "brush", "B"], ["Eraser", "eraser", "E"], ["Clone stamp", "stamp", "S"],
+      ["Spot healing", "bandage", "J"], ["Lasso", "lasso", "L"], ["Object select", "wand-sparkles", "W"], ["Marquee", "square-dashed", "M"],
+      ["Crop", "crop", "C"], ["Eyedropper", "pipette", "I"], ["Swap colours", "arrow-left-right", "X"], ["Undo", "undo-2", "Ctrl+Z"]
+    ] },
+    { "name": "Layers", "dials": "Layer", "items": [
+      ["New layer", "layers", "Ctrl+Shift+Alt+N"], ["Duplicate", "copy-plus", "Ctrl+J"], ["Group", "group", "Ctrl+G"], ["Merge down", "arrow-down-to-line", "Ctrl+E"],
+      ["Merge as new", "layers-2", "Ctrl+Shift+Alt+E"], ["Clip to below", "corner-left-down", "Ctrl+Alt+G"], ["Free transform", "scaling", "Ctrl+T"], ["Hide or show", "eye", "Ctrl+,"],
+      ["Move up", "arrow-up", "Ctrl+]"], ["Move down", "arrow-down", "Ctrl+["], ["Select all", "square-dashed", "Ctrl+A"], ["Deselect", "square-x", "Ctrl+D"]
+    ] },
+    { "name": "Adjust", "dials": "Brush", "items": [
+      ["Curves", "spline", "Ctrl+M"], ["Levels", "sliders-horizontal", "Ctrl+L"], ["Hue and saturation", "palette", "Ctrl+U"], ["Colour balance", "blend", "Ctrl+B"],
+      ["Invert", "contrast", "Ctrl+I"], ["Camera Raw", "aperture", "Ctrl+Shift+A"], ["Liquify", "waves-horizontal", "Ctrl+Shift+X"], ["Last filter", "repeat", "Ctrl+Alt+F"],
+      ["Fill", "paint-bucket", "Shift+F5"], ["Export as", "upload", "Ctrl+Shift+Alt+W"], ["Save", "save", "Ctrl+S"], ["Fit on screen", "maximize", "Ctrl+0"]
+    ] }
+  ],
+  "dialPages": [
+    { "name": "Brush", "items": [
+      ["Brush size", "circle-dot", "[", "]"], ["Hardness", "circle", "Shift+[", "Shift+]"], ["Zoom", "zoom-in", "Ctrl+Minus", "Ctrl+Plus", "Ctrl+0"],
+      ["Undo and redo", "rotate-ccw-clock", "Ctrl+Z", "Ctrl+Shift+Z"], ["Next brush", "brush", ",", "."],
+      { "label": "Scroll", "icon": "mouse", "turn": { "type": "scroll", "step": 1 } }
+    ] },
+    { "name": "Layer", "items": [
+      ["Select layer", "layers", "Alt+[", "Alt+]"], ["Nudge sideways", "move-horizontal", "Left", "Right"], ["Nudge up and down", "move-vertical", "Down", "Up"],
+      ["Blend mode", "blend", "Shift+Minus", "Shift+Plus"], ["Zoom", "zoom-in", "Ctrl+Minus", "Ctrl+Plus", "Ctrl+0"], ["Undo and redo", "rotate-ccw-clock", "Ctrl+Z", "Ctrl+Shift+Z"]
+    ] }
+  ],
+  "more": [
+    ["Gradient or bucket", "paint-bucket", "G"], ["Pen", "pen-tool", "P"], ["Type", "type", "T"], ["Dodge and burn", "sun", "O"], ["Hand", "hand", "H"], ["Zoom tool", "search", "Z"],
+    ["Default colours", "palette", "D"], ["Quick mask", "square-dashed", "Q"], ["Full screen", "maximize", "F"], ["Hide panels", "panel-left", "Tab"],
+    ["Invert selection", "square-dashed", "Ctrl+Shift+I"], ["Select and mask", "square-dashed", "Ctrl+Alt+R"], ["Image size", "ruler", "Ctrl+Alt+I"], ["Canvas size", "frame", "Ctrl+Alt+C"],
+    ["Desaturate", "contrast", "Ctrl+Shift+U"], ["Actual pixels", "scan", "Ctrl+1"], ["Copy merged", "copy", "Ctrl+Shift+C"], ["Flatten group", "layers", "Ctrl+E"],
+    { "label": "Hold to pan", "icon": "hand", "press": { "type": "keys", "keys": "Space", "mode": "hold" } },
+    { "label": "Hold Shift", "icon": "arrow-big-up", "press": { "type": "keys", "keys": "Shift", "mode": "hold" } },
+    { "label": "Hold Alt", "icon": "option", "press": { "type": "keys", "keys": "Alt", "mode": "hold" } }
+  ]
+}

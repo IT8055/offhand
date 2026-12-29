@@ -1,0 +1,35 @@
+{
+  "id": "lightroom", "name": "Lightroom Classic", "color": "#8FC7F5", "icon": "aperture", "apps": ["lightroom.exe"],
+  "pages": [
+    { "name": "Rate", "dials": "Browse", "items": [
+      ["Pick", "flag", "P"], ["Unflag", "flag-off", "U"], ["Reject", "x", "X"], ["No stars", "star-off", "0"],
+      ["1 star", "star", "1"], ["2 stars", "star", "2"], ["3 stars", "star", "3"], ["4 stars", "star", "4"],
+      ["5 stars", "star", "5"], ["Compare", "columns-2", "C"], ["Grid", "grid-3x3", "G"], ["Loupe", "maximize", "E"]
+    ] },
+    { "name": "Develop", "dials": "Sliders", "items": [
+      ["Develop", "sliders-horizontal", "D"], ["Crop", "crop", "R"], ["Healing", "bandage", "Q"], ["Masking", "square-dashed", "Shift+W"],
+      ["White balance", "pipette", "W"], ["Auto tone", "wand-sparkles", "Ctrl+U"], ["Black and white", "contrast", "V"], ["Before and after", "columns-2", "Y"],
+      ["Copy settings", "copy", "Ctrl+Shift+C"], ["Paste settings", "clipboard-paste", "Ctrl+Shift+V"], ["Reset", "rotate-ccw", "Ctrl+Shift+R"], ["Undo", "undo-2", "Ctrl+Z"]
+    ] },
+    { "name": "Finish", "dials": "Browse", "items": [
+      ["Export", "upload", "Ctrl+Shift+E"], ["Export as before", "repeat", "Ctrl+Alt+Shift+E"], ["Edit in Photoshop", "image", "Ctrl+E"], ["Show in Explorer", "folder", "Ctrl+R"],
+      ["Virtual copy", "copy-plus", "Ctrl+'"], ["Merge HDR", "sun", "Ctrl+H"], ["Merge panorama", "images", "Ctrl+M"], ["Rotate left", "rotate-ccw", "Ctrl+["],
+      ["Rotate right", "rotate-cw", "Ctrl+]"], ["Red label", "bookmark", "6"], ["Yellow label", "bookmark", "7"], ["Green label", "bookmark", "8"]
+    ] }
+  ],
+  "dialPages": [
+    { "name": "Sliders", "items": [
+      ["Choose slider", "list", ",", "."], ["Change slider", "sliders-horizontal", "Minus", "Plus", ";"], ["Change in big steps", "chevrons-right", "Shift+Minus", "Shift+Plus"],
+      ["Photo", "images", "Left", "Right"], ["Undo and redo", "rotate-ccw-clock", "Ctrl+Z", "Ctrl+Y"], ["Brush size", "circle-dot", "[", "]"]
+    ] },
+    { "name": "Browse", "items": [
+      ["Photo", "images", "Left", "Right", "P"], ["Thumbnail size", "grid-3x3", "Minus", "Plus"], ["Zoom", "zoom-in", "Ctrl+Minus", "Ctrl+Plus", "Z"],
+      ["Rating", "star", "[", "]"], ["Undo and redo", "rotate-ccw-clock", "Ctrl+Z", "Ctrl+Y"],
+      { "label": "Scroll", "icon": "mouse", "turn": { "type": "scroll", "step": 1 } }
+    ] }
+  ],
+  "more": [
+    ["Library", "grid-3x3", "Ctrl+Alt+1"], ["Full screen", "maximize", "F"], ["Lights out", "lightbulb-off", "L"], ["Show clipping", "triangle-exclamation-point", "J"], ["Survey", "layout-grid", "N"],
+    ["Linear gradient", "blend", "M"], ["Radial gradient", "circle-dashed", "Shift+M"], ["Brush mask", "brush", "K"], ["Show overlay", "eye", "O"], ["Paste previous", "clipboard-paste", "Ctrl+Alt+V"], ["Hide side panels", "panel-left", "Tab"]
+  ]
+}

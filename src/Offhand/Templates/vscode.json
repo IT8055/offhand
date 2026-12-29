@@ -1,0 +1,29 @@
+{
+  "id": "vscode", "name": "VS Code", "color": "#4AA3E0", "icon": "code-xml", "apps": ["code.exe", "cursor.exe"],
+  "pages": [
+    { "name": "Code", "dials": "Move around", "items": [
+      ["Commands", "square-chevron-right", "Ctrl+Shift+P"], ["Go to file", "file-search", "Ctrl+P"], ["Find in files", "search", "Ctrl+Shift+F"], ["Go to definition", "locate", "F12"],
+      ["Comment", "message-square-code", "Ctrl+/"], ["Format", "text-align-start", "Shift+Alt+F"], ["Rename", "pencil", "F2"], ["Quick fix", "lightbulb", "Ctrl+."],
+      ["Save", "save", "Ctrl+S"], ["Undo", "undo-2", "Ctrl+Z"], ["Terminal", "square-terminal", "Ctrl+`"], ["Side bar", "panel-left", "Ctrl+B"]
+    ] },
+    { "name": "Debug", "dials": "Debug", "items": [
+      ["Start or continue", "play", "F5"], ["Stop", "square", "Shift+F5"], ["Restart", "rotate-cw", "Ctrl+Shift+F5"], ["Breakpoint", "circle-dot", "F9"],
+      ["Step over", "redo-2", "F10"], ["Step into", "arrow-down-to-line", "F11"], ["Step out", "arrow-up-from-line", "Shift+F11"], ["Run without debug", "fast-forward", "Ctrl+F5"],
+      ["Problems", "circle-exclamation-point", "Ctrl+Shift+M"], ["Source control", "git-branch", "Ctrl+Shift+G"], ["Run and debug", "bug", "Ctrl+Shift+D"], ["Extensions", "blocks", "Ctrl+Shift+X"]
+    ] }
+  ],
+  "dialPages": [
+    { "name": "Move around", "items": [
+      { "label": "Scroll", "icon": "mouse", "turn": { "type": "scroll", "step": 1 } }, ["Open files", "files", "Ctrl+PageUp", "Ctrl+PageDown", "Ctrl+W"], ["Back and forward", "arrow-left-right", "Alt+Left", "Alt+Right"],
+      ["Undo and redo", "rotate-ccw-clock", "Ctrl+Z", "Ctrl+Y"], ["Text size", "a-large-small", "Ctrl+Minus", "Ctrl+Equals", "Ctrl+0"], ["Move line", "move-vertical", "Alt+Up", "Alt+Down"]
+    ] },
+    { "name": "Debug", "items": [
+      ["Problem", "circle-exclamation-point", "Shift+F8", "F8"], ["Change", "git-branch", "Shift+Alt+F5", "Alt+F5"], ["Search result", "search", "Shift+F4", "F4"],
+      { "label": "Scroll", "icon": "mouse", "turn": { "type": "scroll", "step": 1 } }, ["Fold", "chevrons-down-up", "Ctrl+Shift+[", "Ctrl+Shift+]"], ["Expand selection", "square-dashed", "Shift+Alt+Left", "Shift+Alt+Right"]
+    ] }
+  ],
+  "more": [
+    ["Zen mode", "maximize", "Ctrl+K, Z"], ["Split editor", "columns-2", "Ctrl+\\"], ["Select next match", "copy-check", "Ctrl+D"], ["Select all matches", "copy-check", "Ctrl+Shift+L"], ["Copy line down", "copy-plus", "Shift+Alt+Down"],
+    ["Delete line", "trash", "Ctrl+Shift+K"], ["Go to line", "hash", "Ctrl+G"], ["Go to symbol", "at-sign", "Ctrl+Shift+O"], ["Find references", "list", "Shift+F12"], ["New file", "file-plus", "Ctrl+N"], ["Build", "hammer", "Ctrl+Shift+B"], ["Save all", "save-all", "Ctrl+K, S"]
+  ]
+}
