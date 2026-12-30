@@ -16,6 +16,8 @@ public sealed class TrayApp : ApplicationContext
     readonly EventWaitHandle _showSignal;
     readonly RegisteredWaitHandle _showWait;
     readonly string _webViewFolder;
+    readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    Store? _store;
     AppServices? _services;
     readonly Dictionary<int, WebWindow> _decks = [];
     WebWindow? _editor;
@@ -54,7 +56,10 @@ public sealed class TrayApp : ApplicationContext
     {
         try
         {
-            var store = new Store(_options.DataFolder);
+            var store = _store = new Store(_options.DataFolder);
+            var firstRun = !store.Settings.FirstRunDone;
+            // The window opens now, and gets its page when the server is ready. The first start can take a while.
+            if (!_options.Minimized) ShowEditor(firstRun ? "welcome" : null);
             var tracker = new ForegroundTracker();
             var input = new InputInjector();
             // The sound interfaces belong to worker threads, so they are created on one.
@@ -72,17 +77,17 @@ public sealed class TrayApp : ApplicationContext
             };
             pairing.NewDevice += d => _ui.Post(_ => _tray.ShowBalloonTip(4000, "Device connected", $"{d.Name} can now control this PC. You can remove it in Offhand at any time.", ToolTipIcon.Info), null);
 
-            var firstRun = !store.Settings.FirstRunDone;
             if (firstRun) await CreateStarterScreensAsync(store, catalog);
             await _services.Web.StartAsync(_options.Port ?? store.Settings.Port, _options.LocalOnly);
             Log.Write($"Listening on port {_services.Web.Port}{(_options.LocalOnly ? " (this PC only)" : "")}");
             _tray.Text = $"Offhand (port {_services.Web.Port})";
             // Development only: lets tests open the editor in their own browser.
             if (_options.WebFolder is not null) File.WriteAllText(Path.Combine(_options.DataFolder, "editor-url.txt"), _services.EditorUrl);
-            if (!_options.Minimized) ShowEditor(firstRun ? "welcome" : null);
+            _started.SetResult();
         }
         catch (Exception e)
         {
+            if (_quitting) return;
             Log.Write("Start failed: " + e);
             MessageBox.Show($"Offhand could not start.\n\n{e.Message}\n\nDetails are in {Path.Combine(_options.DataFolder, "log.txt")}", "Offhand", MessageBoxButtons.OK, MessageBoxIcon.Error);
             _tray.Visible = false;
@@ -119,15 +124,21 @@ public sealed class TrayApp : ApplicationContext
 
     async void ShowEditor(string? page = null)
     {
-        if (_services is not { } s || _quitting) return;
-        _editor ??= new WebWindow("Offhand", () => s.EditorUrl, _icon, new Size(1360, 860), s.Store.Settings.EditorBounds,
-            b => s.Store.Update(x => x.EditorBounds = b));
-        _editor.Present();
-        if (!await _editor.LoadAsync(_webViewFolder, _options.WebFolder is not null))
+        if (_store is not { } store || _quitting) return;
+        if (_editor is null)
         {
+            _editor = new WebWindow("Offhand", () => _services!.EditorUrl, _icon, new Size(1360, 860), store.Settings.EditorBounds,
+                b => store.Update(x => x.EditorBounds = b));
+            if (!store.Settings.FirstRunDone)
+                _editor.WaitText = "Getting Offhand ready...\n\nThe first time, it looks for your programs and makes screens for them.\nThis can take half a minute.";
+        }
+        _editor.Present();
+        if (!await _editor.LoadAsync(_started.Task, _webViewFolder, _options.WebFolder is not null))
+        {
+            if (_quitting) return;
             // Without the WebView2 runtime the editor still works in the normal browser.
             _editor.Hide();
-            Process.Start(new ProcessStartInfo(s.EditorUrl) { UseShellExecute = true })?.Dispose();
+            Process.Start(new ProcessStartInfo(_services!.EditorUrl) { UseShellExecute = true })?.Dispose();
             return;
         }
         if (page is not null) _editor.Run($"window.offhandPage='{page}';window.dispatchEvent(new Event('offhand-page'))");
@@ -135,16 +146,16 @@ public sealed class TrayApp : ApplicationContext
 
     async void ShowDeck()
     {
-        if (_services is not { } s || _quitting) return;
+        if (_store is not { } store || _quitting) return;
         // Reuse the first dashboard that is closed, otherwise open one more.
         var number = Enumerable.Range(1, 99).First(n => !_decks.TryGetValue(n, out var open) || !open.Visible);
         if (!_decks.TryGetValue(number, out var deck))
-            deck = _decks[number] = new WebWindow(ForegroundTracker.DeckTitle, () => s.LocalDeckUrl(number), _icon, new Size(520, 900),
-                s.Store.Settings.DeckBounds.GetValueOrDefault(number.ToString()), b => s.Store.Update(x => x.DeckBounds[number.ToString()] = b)) { TopMost = true };
+            deck = _decks[number] = new WebWindow(ForegroundTracker.DeckTitle, () => _services!.LocalDeckUrl(number), _icon, new Size(520, 900),
+                store.Settings.DeckBounds.GetValueOrDefault(number.ToString()), b => store.Update(x => x.DeckBounds[number.ToString()] = b)) { TopMost = true };
         deck.Present();
-        if (await deck.LoadAsync(_webViewFolder, _options.WebFolder is not null)) return;
+        if (await deck.LoadAsync(_started.Task, _webViewFolder, _options.WebFolder is not null) || _quitting) return;
         deck.Hide();
-        Process.Start(new ProcessStartInfo(s.LocalDeckUrl(number)) { UseShellExecute = true })?.Dispose();
+        Process.Start(new ProcessStartInfo(_services!.LocalDeckUrl(number)) { UseShellExecute = true })?.Dispose();
     }
 
     async void RestartAsAdmin()

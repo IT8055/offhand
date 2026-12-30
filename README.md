@@ -29,7 +29,7 @@
 
 1. Download [Offhand.exe](https://github.com/IT8055/offhand/releases/latest/download/Offhand.exe) and run it. There is no installer. The editor opens, and an icon appears next to the clock.
    Windows may say it protected your PC, because the file is not signed. Choose **More info**, then **Run anyway**.
-2. The first start makes screens for programs it finds on your PC.
+2. The first start makes screens for programs it finds on your PC. That can take half a minute.
 3. Choose **Connect a device**. If there is a firewall notice, press **Allow** and approve the Windows prompt.
 4. Scan the QR code with your phone. It must be on the same network as the PC.
 
