@@ -13,12 +13,19 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/IT8055/offhand/raw/main/docs/offhand-film.mp4"><img src="docs/offhand-film.jpg" alt="The film about Offhand: a phone next to a TV sends the PC's picture and sound to the TV. A play button is in the middle." width="100%"></a><br>
+  <b><a href="https://github.com/IT8055/offhand/raw/main/docs/offhand-film.mp4">Watch the film</a></b> (1 minute, with music, downloads as an MP4)
+</p>
+
+<p align="center"><sub>The phone, tablet, monitor and editor screens are the real thing. The PC programs and the TV are drawn for the film.</sub></p>
+
+## How it works
+
+<p align="center">
   <img src="docs/offhand-demo.webp" alt="A finger taps Comment on a phone and a line of code is commented out. Blender opens and the phone changes to Blender controls; turning a dial orbits the view. In DaVinci Resolve a jog wheel moves the playhead." width="100%">
 </p>
 
 <p align="center"><sub>The phone, tablet and monitor screens are the real thing. The PC programs are drawn for the demo.</sub></p>
-
-## How it works
 
 | 1. Scan | 2. Work | 3. Make it yours |
 |:---:|:---:|:---:|
@@ -179,6 +186,6 @@ Offhand is free to use, change and share, at home or at work, under the [MIT lic
 
 ## Credits
 
-Icons: [Lucide](https://lucide.dev) (ISC). Type: [Instrument Sans](https://github.com/Instrument/instrument-sans) (OFL). Libraries: Preact and htm, noble-ciphers, WebView2, NAudio and QRCoder. Their licences are in [licenses.txt](src/Offhand/wwwroot/licenses.txt), and in the app under About.
+Icons: [Lucide](https://lucide.dev) (ISC). Type: [Instrument Sans](https://github.com/Instrument/instrument-sans) (OFL). Libraries: Preact and htm, noble-ciphers, WebView2, NAudio and QRCoder. The film's music was made with [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5), an AI model (MIT). The licences of the libraries, icons and font are in [licenses.txt](src/Offhand/wwwroot/licenses.txt), and in the app under About.
 
 Program names and icons belong to their owners. Offhand is not connected to any program shown here.
