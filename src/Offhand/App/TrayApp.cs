@@ -1,7 +1,9 @@
 using System.Diagnostics;
+using System.Security.AccessControl;
 using Offhand.Actions;
 using Offhand.Model;
 using Offhand.Server;
+using Offhand.SignIn;
 using Offhand.Win;
 
 namespace Offhand.App;
@@ -31,13 +33,16 @@ public sealed class TrayApp : ApplicationContext
         _webViewFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Offhand", "WebView2", options.InstanceName);
 
         // Starting the program again opens the editor of the copy that is already running.
-        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, options.InstanceName + "-show");
+        _showSignal = EventWaitHandleAcl.Create(false, EventResetMode.AutoReset, options.InstanceName + "-show", out _,
+            Program.Shared<EventWaitHandleSecurity, EventWaitHandleAccessRule>(new(), user => new(user, EventWaitHandleRights.FullControl, AccessControlType.Allow)));
         _showWait = ThreadPool.RegisterWaitForSingleObject(_showSignal, (_, _) => _ui.Post(_ => ShowEditor(), null), null, -1, false);
 
+        // Starting with Windows, the taskbar can come later than we do. It then asks for the icons.
+        if (Environment.IsPrivilegedProcess) Native.HearTaskbar();
         var menu = new ContextMenuStrip();
         _tray = new NotifyIcon { Icon = _icon, Text = "Offhand", Visible = true, ContextMenuStrip = menu };
         _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowEditor(); };
-        var autostart = new ToolStripMenuItem("Start with Windows", null, (_, _) => Autostart.Set(!Autostart.IsOn));
+        var autostart = new ToolStripMenuItem("Start with Windows", null, async (_, _) => await SwitchAutostartAsync());
         menu.Items.Add(new ToolStripMenuItem("Open Offhand", null, (_, _) => ShowEditor()) { Font = new Font(menu.Font, FontStyle.Bold) });
         menu.Items.Add("Connect a device", null, (_, _) => ShowEditor("connect"));
         menu.Items.Add("New dashboard on this PC", null, (_, _) => ShowDeck());
@@ -68,16 +73,19 @@ public sealed class TrayApp : ApplicationContext
             var catalog = new AppCatalog(store.Images);
             var runner = new ActionRunner(tracker, input, audio, brightness, OnUiThread);
             var pairing = new Pairing(store);
+            // For this PC only there are no devices to sign in with, and the port of the service is not ours to take.
+            var signIn = new SignInLink(_options.SignInFolder is { } test ? new SignInPlace(test, false) : _options.LocalOnly ? new SignInPlace(_options.DataFolder, false) : SignInPlace.Installed);
             _services = new AppServices
             {
                 Store = store, Tracker = tracker, Input = input, Audio = audio, Brightness = brightness, Catalog = catalog,
-                Runner = runner, Pairing = pairing, Hub = new DeckHub(store, tracker, runner, audio, catalog, pairing, new PcChoices(new PcDevices(audio), store)),
+                Runner = runner, Pairing = pairing, SignIn = signIn, Hub = new DeckHub(store, tracker, runner, audio, catalog, pairing, new PcChoices(new PcDevices(audio), store), signIn),
                 Dialogs = new Dialogs(OnUiThread, () => _editor),
-                ShowDeckWindow = () => _ui.Post(_ => ShowDeck(), null), LocalOnly = _options.LocalOnly,
+                ShowDeckWindow = () => _ui.Post(_ => ShowDeck(), null), Quit = () => _ui.Post(async _ => await QuitAsync(), null), LocalOnly = _options.LocalOnly,
             };
             pairing.NewDevice += d => _ui.Post(_ => _tray.ShowBalloonTip(4000, "Device connected", $"{d.Name} can now control this PC. You can remove it in Offhand at any time.", ToolTipIcon.Info), null);
 
             if (firstRun) await CreateStarterScreensAsync(store, catalog);
+            await signIn.ReadyAsync(); // the sign-in service answers on our port until we are here
             await _services.Web.StartAsync(_options.Port ?? store.Settings.Port, _options.LocalOnly);
             Log.Write($"Listening on port {_services.Web.Port}{(_options.LocalOnly ? " (this PC only)" : "")}");
             _tray.Text = $"Offhand (port {_services.Web.Port})";
@@ -138,7 +146,7 @@ public sealed class TrayApp : ApplicationContext
             if (_quitting) return;
             // Without the WebView2 runtime the editor still works in the normal browser.
             _editor.Hide();
-            Process.Start(new ProcessStartInfo(_services!.EditorUrl) { UseShellExecute = true })?.Dispose();
+            Launcher.Open(_services!.EditorUrl);
             return;
         }
         if (page is not null) _editor.Run($"window.offhandPage='{page}';window.dispatchEvent(new Event('offhand-page'))");
@@ -155,7 +163,14 @@ public sealed class TrayApp : ApplicationContext
         deck.Present();
         if (await deck.LoadAsync(_started.Task, _webViewFolder, _options.WebFolder is not null) || _quitting) return;
         deck.Hide();
-        Process.Start(new ProcessStartInfo(_services!.LocalDeckUrl(number)) { UseShellExecute = true })?.Dispose();
+        Launcher.Open(_services!.LocalDeckUrl(number));
+    }
+
+    async Task SwitchAutostartAsync()
+    {
+        if (_store is not { } store) return;
+        if (await Task.Run(() => Autostart.SetAsync(!Autostart.IsOn, false, _services?.Web.Port ?? store.Settings.Port)) is { } problem)
+            _tray.ShowBalloonTip(6000, "Start with Windows", problem, ToolTipIcon.Warning);
     }
 
     async void RestartAsAdmin()

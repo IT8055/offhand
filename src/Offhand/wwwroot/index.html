@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-build="{build}">
 <head>
 <meta charset="utf-8">
 <title>Offhand Deck</title>
@@ -50,7 +50,8 @@
 </section>
 
 <dialog id="sheet"></dialog>
-<div id="offline" role="status" hidden><i class="ico" style='--src:url("/icon/wifi-off.svg")'></i><span>Looking for your PC</span></div>
+<div id="offline" role="status" hidden><i class="ico" style='--src:url("/icon/wifi-off.svg")'></i><span>Looking for your PC</span><small hidden>To sign in from here, allow this device in Offhand on the PC, under Devices.</small><button class="primary" hidden>Sign in to Windows</button></div>
+<section id="signin" aria-label="Sign in to Windows" hidden><p role="status">Connecting to Windows</p><button class="tool" aria-label="Close"><i class="ico" style='--src:url("/icon/x.svg")'></i></button></section>
 <div id="toast" role="status" aria-live="polite"></div>
 <video id="awake" src="/wake.mp4" playsinline loop hidden></video>
 </body>

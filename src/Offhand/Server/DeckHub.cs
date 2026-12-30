@@ -24,23 +24,36 @@ public sealed class DeckHub
     public SystemStats Stats { get; } = new();
     public Pairing Pairing { get; }
     public PcChoices Choices { get; }
+    public SignIn.SignInLink SignIn { get; }
 
     /// <summary>For the editor: something is worth showing live. Arguments are the event name and its data.</summary>
     public event Action<string, object>? Activity;
 
-    public DeckHub(Store store, ForegroundTracker tracker, ActionRunner runner, AudioService audio, AppCatalog catalog, Pairing pairing, PcChoices choices)
+    public DeckHub(Store store, ForegroundTracker tracker, ActionRunner runner, AudioService audio, AppCatalog catalog, Pairing pairing, PcChoices choices, SignIn.SignInLink signIn)
     {
-        (Store, Tracker, Runner, Audio, Catalog, Pairing, Choices) = (store, tracker, runner, audio, catalog, pairing, choices);
+        (Store, Tracker, Runner, Audio, Catalog, Pairing, Choices, SignIn) = (store, tracker, runner, audio, catalog, pairing, choices, signIn);
         tracker.Changed += () => Task.Run(Refresh);
         store.ScreenChanged += _ => Refresh();
         runner.StateChanged += WakeAll;
         choices.Changed += WakeAll;
+        signIn.Changed += () =>
+        {
+            foreach (var s in _sessions.Keys) s.Sync();
+            _ = ForgetSignInsAsync();
+        };
         pairing.DevicesChanged += () =>
         {
             foreach (var s in _sessions.Keys)
                 if (Store.Update(x => x.Devices.All(d => d.Id != s.DeviceId), false)) s.Close("forgotten"); else s.Sync();
             Activity?.Invoke("devices", ConnectedIds());
         };
+    }
+
+    /// <summary>Tells the sign-in service about devices that were removed while it did not run.</summary>
+    async Task ForgetSignInsAsync()
+    {
+        foreach (var id in SignIn.IsOn ? Store.Update(x => x.ForgetSignIn.ToList(), false) : [])
+            if (await SignIn.ForgetAsync(id)) Store.Update(x => x.ForgetSignIn.Remove(id));
     }
 
     void WakeAll() { foreach (var s in _sessions.Keys) s.WakeState(); }
@@ -85,6 +98,20 @@ public sealed class DeckHub
         if (icon.StartsWith("lucide:")) return Assets.IconSvg(icon["lucide:".Length..]);
         var id = icon["img:".Length..];
         return Store.Images.Read(id) is { } data ? $"{ImageStore.ContentType(id)};base64,{Convert.ToBase64String(data)}" : null;
+    }
+
+    /// <summary>Connected devices that are not this PC itself. A dashboard on this PC has no use for signing in.</summary>
+    public string[] RemoteIds() => _sessions.Keys.Where(s => s.IsRemote).Select(s => s.DeviceId).Distinct().ToArray();
+
+    /// <summary>Whether a device only shows a page from before Offhand was updated, which cannot do what is new.</summary>
+    public bool HasOldPage(string deviceId) => _sessions.Keys.Where(s => s.DeviceId == deviceId).ToList() is { Count: > 0 } sessions && sessions.All(s => s.HasOldPage);
+
+    /// <summary>Gives a device the key it can sign in with. Returns false when it is not connected.</summary>
+    public bool SendSignInKey(string deviceId, int port, string key)
+    {
+        var sessions = _sessions.Keys.Where(s => s.DeviceId == deviceId).ToList();
+        foreach (var s in sessions) s.SendSignInKey(port, key);
+        return sessions.Count > 0;
     }
 
     public string[] ConnectedIds() => _sessions.Keys.Select(s => s.DeviceId).Distinct().ToArray();

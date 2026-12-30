@@ -67,8 +67,9 @@ export const Field = ({ label, note, children }) => html`<label class="field"><s
 export const Select = ({ value, options, onChange, ...rest }) => html`
   <select value=${value ?? ''} onChange=${e => onChange(e.target.value)} ...${rest}>${options.map(([v, label]) => html`<option value=${v} selected=${(value ?? '') === v}>${label}</option>`)}</select>`;
 
-export const Switch = ({ label, note, checked, onChange }) => html`
-  <label class="switch-row"><span>${label}${note && html`<small>${note}</small>`}</span><input type="checkbox" class="switch" checked=${checked} onChange=${e => onChange(e.target.checked)} /></label>`;
+/** Shows what is true, not what was clicked: the click only asks for a change. */
+export const Switch = ({ label, note, checked, disabled, onChange }) => html`
+  <label class="switch-row"><span>${label}${note && html`<small>${note}</small>`}</span><input type="checkbox" class="switch" checked=${checked} disabled=${disabled} onChange=${e => { const on = e.target.checked; e.target.checked = !!checked; onChange(on); }} /></label>`;
 
 export const Segment = ({ value, options, onChange, label }) => html`
   <div class="seg" role="group" aria-label=${label}>${options.map(([v, text]) => html`<button type="button" aria-pressed=${value === v} onClick=${() => onChange(v)}>${text}</button>`)}</div>`;

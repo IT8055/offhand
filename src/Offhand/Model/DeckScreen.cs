@@ -226,7 +226,7 @@ public sealed class DeckButton
     /// <summary>The choices of a picker.</summary>
     public List<PickOption>? Options { get; set; }
 
-    /// <summary>How a picker shows its choices: "row" next to each other, otherwise as a list that opens.</summary>
+    /// <summary>How a picker shows its choices: "row" next to each other, "all" below each other, otherwise as a list that opens.</summary>
     public string? View { get; set; }
 
     public string? Label { get; set; }

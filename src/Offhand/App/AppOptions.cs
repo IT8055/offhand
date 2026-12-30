@@ -15,6 +15,9 @@ public sealed class AppOptions
     /// <summary>Serve the web files from this folder instead of the ones built in. For development.</summary>
     public string? WebFolder { get; private set; }
 
+    /// <summary>Use a test copy of the sign-in service, with its keys in this folder. For development.</summary>
+    public string? SignInFolder { get; private set; }
+
     /// <summary>Wait for this process to close first. Used when restarting.</summary>
     public int? After { get; private set; }
 
@@ -31,6 +34,7 @@ public sealed class AppOptions
                 case "--local": options.LocalOnly = true; break;
                 case "--minimized": options.Minimized = true; break;
                 case "--www": options.WebFolder = Next(); break;
+                case "--signin": options.SignInFolder = Next(); break;
                 case "--after": options.After = int.TryParse(Next(), out var pid) ? pid : null; break;
             }
         }

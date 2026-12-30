@@ -2,6 +2,7 @@ import { hmac, unhex, randomHex } from '/crypto.js';
 import { Channel } from '/channel.js';
 import { fitGrid, iconElement, knobSvg, readableOn, receiveIcons, widgetText } from '/controls.js';
 import { createKinds } from '/kinds.js';
+import { createSignIn } from '/signin-frame.js';
 
 const $ = id => document.getElementById(id);
 const make = (tag, className, text) => { const e = document.createElement(tag); if (className) e.className = className; if (text != null) e.textContent = text; return e; };
@@ -19,7 +20,8 @@ const options = { gesture: 'turn', haptics: true, sound: false, awake: true, the
 
 let device = store.get('device');
 if (!device?.id) device = { id: randomHex(8), key: null };
-let socket = null, channel = null, retry = 400, offlineTimer = 0, lastMessage = 0, refused = false;
+const build = document.documentElement.dataset.build;
+let socket = null, channel = null, retry = 400, offlineTimer = 0, lastMessage = 0, refused = false, standingIn = false;
 
 function takePairCode() {
   const match = /[#&]pair=([^&]+)/.exec(location.hash);
@@ -60,7 +62,9 @@ function connect() {
   ws.onclose = () => {
     if (socket !== ws) return;
     socket = channel = null;
+    standingIn = false;
     if (refused) return;
+    drawOffline();
     offlineTimer ||= setTimeout(() => { $('offline').hidden = false; $('deck').classList.add('away'); }, 900);
     setTimeout(connect, retry);
     retry = Math.min(retry * 1.6, 4000);
@@ -76,12 +80,30 @@ function introduce(m) {
   if (m.t === 'hello') {
     const nonce = randomHex(16);
     channel = new Channel(device.key, m.nonce, nonce);
-    socket.send(JSON.stringify({ t: 'auth', id: device.id, name: deviceName(), pair: !!device.fresh, nonce, proof: hmac(unhex(device.key), `${m.nonce}:${nonce}:${device.id}`) }));
+    socket.send(JSON.stringify({ t: 'auth', id: device.id, name: deviceName(), pair: !!device.fresh, build, nonce, proof: hmac(unhex(device.key), `${m.nonce}:${nonce}:${device.id}`) }));
+  } else if (m.t === 'standin') {
+    // Nobody runs Offhand on the PC yet. Its sign-in service answers instead.
+    clearTimeout(offlineTimer);
+    offlineTimer = 0;
+    retry = 400;
+    if (device.fresh) return showHello('Nobody is signed in on the PC. Sign in there first, then connect this device.');
+    standingIn = true;
+    signIn.standIn(m.port);
   } else if (m.t === 'denied') {
     refused = true;
     device = { id: device.id, key: null };
     showHello('That code did not work. Scan the QR code in Offhand on your PC again, or type the code shown there.');
   }
+}
+
+/** This page was open while Offhand was updated, so it has to load again. Never twice for the same version. */
+function outdated(now) {
+  if (!now || now === build || store.get('device')?.key !== device.key) return false;
+  try {
+    if (sessionStorage.getItem('offhand.build') === now) return false;
+    sessionStorage.setItem('offhand.build', now);
+    return true;
+  } catch { return false; }
 }
 
 function wake() {
@@ -103,6 +125,7 @@ function receive(m) {
     case 'ok':
       device.fresh = false;
       store.set('device', device);
+      if (outdated(m.build)) return location.reload();
       clearTimeout(offlineTimer);
       offlineTimer = 0;
       retry = 400;
@@ -111,7 +134,9 @@ function receive(m) {
       $('deck').classList.remove('away');
       // A phone that was locked for a while comes back to the screen it was on.
       if (store.get('quick')) send({ t: 'visit', id: store.get('quick') });
+      signIn.connected();
       break;
+    case 'signin': signIn.update(m); break;
     case 'bye':
       refused = true;
       device = { id: randomHex(8), key: null };
@@ -134,6 +159,24 @@ function receive(m) {
     case 'toast': toast(m.text, m.problem); break;
   }
 }
+
+/** What to say while there is no deck: the PC is away, or it is there but nobody has signed in. */
+function drawOffline() {
+  const offer = standingIn && signIn.offer;
+  $('offline').querySelector('i').hidden = standingIn;
+  $('offline').querySelector('span').textContent = !standingIn ? 'Looking for your PC' : 'Offhand is not running on the PC';
+  $('offline').querySelector('small').hidden = !standingIn || !signIn.mayNot;
+  const b = $('offline').querySelector('button');
+  b.hidden = !offer;
+  if (standingIn) { $('offline').hidden = false; $('deck').classList.add('away'); }
+}
+$('offline').querySelector('button').onclick = () => { feedback(); signIn.open(); };
+
+const signIn = createSignIn({
+  $, make, send, feedback, me: () => device,
+  look: () => ({ pointer: options.pointer, haptics: options.haptics, theme: document.documentElement.dataset.theme }),
+  changed: () => { drawQuick(); if (standingIn) drawOffline(); },
+});
 
 function showHello(text) {
   kinds.typer.close();
@@ -192,7 +235,16 @@ function showFocus() {
 
 /** Screens with a button of their own: one tap to get there, another to go back. */
 function drawQuick() {
-  $('quick').replaceChildren(...screens.filter(s => s.quick && s.id !== focus.pinned).slice(0, 3).map(s => {
+  const offer = signIn.offer, extra = [];
+  if (offer) {
+    const b = make('button', 'tool urgent');
+    b.append(iconElement(offer.icon));
+    b.title = offer.label;
+    b.setAttribute('aria-label', offer.label);
+    b.onclick = () => { feedback(); signIn.open(); };
+    extra.push(b);
+  }
+  $('quick').replaceChildren(...extra, ...screens.filter(s => s.quick && s.id !== focus.pinned).slice(0, 3).map(s => {
     const b = make('button', 'tool'), on = focus.quick === s.id;
     b.append(iconElement(s.icon ?? 'layout-grid'));
     b.style.setProperty('--c', s.color);
@@ -323,7 +375,8 @@ function fillGrid(grid, page, layout) {
   const { columns, rows, places } = fitGrid(buttons, w, h, page.columns);
   let at = places;
   let tileWidth = (w - gap * (columns - 1)) / columns, tileHeight = (h - gap * (rows - 1)) / rows;
-  if (Math.min(tileWidth, tileHeight) < 58) {
+  const least = Math.min(...buttons.map(b => Math.min(tileWidth * (b?.wide ?? 1) + gap * ((b?.wide ?? 1) - 1), tileHeight * (b?.tall ?? 1) + gap * ((b?.tall ?? 1) - 1))));
+  if (least < 58) {
     // Too many to fit: scroll instead of shrinking below a comfortable touch size.
     const across = Math.max(1, Math.floor((w + gap) / 104));
     grid.classList.add('long');

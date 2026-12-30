@@ -17,6 +17,21 @@ public static class Assets
     /// <summary>Set while developing, to serve the web files from disk.</summary>
     public static string? DevFolder { get; set; }
 
+    /// <summary>
+    /// Stands for the web files as a whole. A page says which it was made from, so that one that was open while
+    /// Offhand was updated can be told apart: it may not know what this version sends.
+    /// </summary>
+    public static string PageBuild => Build.Value;
+
+    static readonly Lazy<string> Build = new(() =>
+    {
+        using var all = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var names = DevFolder is { } dir ? Directory.EnumerateFiles(dir).Select(f => Path.GetFileName(f)!) : Resources.Keys.Where(n => n.StartsWith("www/")).Select(n => n["www/".Length..]);
+        foreach (var name in names.Where(n => Path.GetExtension(n) is ".html" or ".js" or ".css").Order(StringComparer.Ordinal))
+            all.AppendData(DevFolder is null ? Read("www/" + name)! : File.ReadAllBytes(Path.Combine(DevFolder, name)));
+        return Convert.ToHexStringLower(all.GetHashAndReset())[..12];
+    });
+
     public static HashSet<string> IconNames => [.. Icons.Value.Keys];
 
     public static (byte[] Data, string Tag)? Web(string path)
@@ -24,12 +39,16 @@ public static class Assets
         if (DevFolder is { } dir)
         {
             var full = Path.GetFullPath(Path.Combine(dir, path));
-            return full.StartsWith(Path.GetFullPath(dir)) && File.Exists(full) ? Tagged(File.ReadAllBytes(full)) : null;
+            return full.StartsWith(Path.GetFullPath(dir)) && File.Exists(full) ? Tagged(path, File.ReadAllBytes(full)) : null;
         }
-        return Cache.GetOrAdd(path, p => Read("www/" + p) is { } data ? Tagged(data) : null);
+        return Cache.GetOrAdd(path, p => Read("www/" + p) is { } data ? Tagged(p, data) : null);
     }
 
-    static (byte[], string)? Tagged(byte[] data) => (data, "\"" + Convert.ToHexStringLower(SHA256.HashData(data))[..16] + "\"");
+    static (byte[], string)? Tagged(string path, byte[] data)
+    {
+        if (path == "index.html") data = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(data).Replace("{build}", PageBuild));
+        return (data, "\"" + Convert.ToHexStringLower(SHA256.HashData(data))[..16] + "\"");
+    }
 
     public static byte[]? Read(string name)
     {

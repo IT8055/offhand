@@ -56,7 +56,7 @@ function KindInspector({ button: b, change, resize, remove, ...context }) {
       ${b.kind === 'picker' && html`<section class="part">
         <div class="part-head"><h3>Choices</h3></div>
         <${Field} label="Choose from"><${Select} value=${b.source ?? ''} options=${[['', 'My own list'], ['output', 'Speakers and headphones'], ['input', 'Microphones'], ['display', 'Monitors and TVs']]} onChange=${v => change(x => { x.source = v || undefined; })} /><//>
-        <div class="field"><span>Shown as</span><${Segment} label="Shown as" value=${b.view ?? 'list'} options=${[['list', 'List that opens'], ['row', 'Side by side']]} onChange=${v => change(x => { x.view = v === 'row' ? 'row' : undefined; })} /></div>
+        <div class="field"><span>Shown as</span><${Segment} label="Shown as" value=${b.view ?? 'list'} options=${[['list', 'Opens'], ['row', 'Side by side'], ['all', 'All in a list']]} onChange=${v => change(x => { x.view = v === 'list' ? undefined : v; })} /></div>
         ${!b.source && html`<${OptionList} options=${b.options ?? []} context=${context} change=${f => change(x => { x.options ??= []; f(x.options); })} />`}
         ${b.source === 'display' && html`<p class="tip">Changes which monitor or TV is used. If a picture does not come back, choose another one on your device.</p>`}
         ${b.source === 'output' && html`<p class="tip">With a picker for the screen too, each screen remembers the sound you chose there.</p>`}

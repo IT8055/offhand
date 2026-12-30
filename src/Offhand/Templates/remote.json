@@ -1,64 +1,47 @@
 {
   "id": "remote", "name": "Remote", "color": "#5AA9FF", "icon": "sofa", "quick": true, "apps": [],
-  "hint": "Trackpad, keyboard, sound and screens, for a PC across the room",
+  "hint": "Mouse, keyboard, screens and sound, for a PC across the room",
   "pages": [
-    { "name": "Remote", "slots": 28, "items": [
+    { "name": "Mouse and keyboard", "slots": 24, "items": [
       { "kind": "pad", "label": "Trackpad", "icon": "mouse-pointer-2", "wide": 4, "tall": 4 },
       { "label": "Left click", "icon": "mouse-left", "wide": 2, "press": { "type": "mouse", "op": "left", "mode": "hold" } },
       { "label": "Right click", "icon": "mouse-right", "wide": 2, "press": { "type": "mouse", "op": "right", "mode": "hold" } },
-      { "kind": "type", "label": "Keyboard", "icon": "keyboard", "color": "#FFC75A", "wide": 2 },
-      { "kind": "type", "label": "Web address", "icon": "globe", "color": "#FFC75A", "press": { "type": "keys", "keys": "Ctrl+L" } },
-      { "label": "Switch", "icon": "layers", "press": { "type": "system", "op": "taskView" } },
-      { "kind": "stepper", "label": "Volume", "icon": "volume-2", "wide": 2, "turn": { "type": "volume", "target": "master", "step": 2 } },
-      { "label": "Play or pause", "icon": "play", "color": "#4CC79A", "press": { "type": "media", "op": "playPause" } },
-      { "label": "Full screen", "icon": "expand", "press": { "type": "keys", "keys": "F11" } }
+      { "kind": "type", "label": "Tap here to type", "icon": "keyboard", "color": "#FFC75A", "wide": 4 }
     ] },
-    { "name": "Keys", "slots": 12, "columns": 3, "items": [
-      ["Escape", "x", "Esc"],
-      { "icon": "arrow-up", "label": "Up", "repeat": true, "press": { "type": "keys", "keys": "Up" } },
-      { "icon": "delete", "label": "Backspace", "repeat": true, "press": { "type": "keys", "keys": "Backspace" } },
-      { "icon": "arrow-left", "label": "Left", "repeat": true, "press": { "type": "keys", "keys": "Left" } },
-      { "icon": "corner-down-left", "label": "Enter", "color": "#4CC79A", "press": { "type": "keys", "keys": "Enter" } },
-      { "icon": "arrow-right", "label": "Right", "repeat": true, "press": { "type": "keys", "keys": "Right" } },
-      ["Tab", "arrow-right-to-line", "Tab"],
-      { "icon": "arrow-down", "label": "Down", "repeat": true, "press": { "type": "keys", "keys": "Down" } },
-      ["Space", "space", "Space"],
-      ["Start", "layout-grid", "Win"],
-      { "icon": "chevron-up", "label": "Page up", "repeat": true, "press": { "type": "keys", "keys": "PageUp" } },
-      { "icon": "chevron-down", "label": "Page down", "repeat": true, "press": { "type": "keys", "keys": "PageDown" } }
+    { "name": "Screen and sound", "slots": 28, "items": [
+      { "kind": "picker", "source": "display", "view": "all", "label": "Screen", "icon": "monitor", "wide": 4, "tall": 2 },
+      { "kind": "picker", "source": "output", "view": "all", "label": "Sound", "icon": "volume-2", "wide": 4, "tall": 3 },
+      { "kind": "picker", "source": "input", "view": "all", "label": "Microphone", "icon": "mic", "wide": 4, "tall": 2 }
     ] },
-    { "name": "Browser", "slots": 12, "items": [
-      ["Back", "arrow-left", "Alt+Left"],
-      ["Forward", "arrow-right", "Alt+Right"],
-      ["Reload", "refresh-cw", "F5"],
-      { "kind": "type", "label": "Web address", "icon": "globe", "color": "#FFC75A", "press": { "type": "keys", "keys": "Ctrl+L" } },
-      { "kind": "type", "label": "Find on page", "icon": "search", "color": "#FFC75A", "press": { "type": "keys", "keys": "Ctrl+F" } },
-      ["New tab", "plus", "Ctrl+T"],
-      ["Previous tab", "chevron-left", "Ctrl+Shift+Tab"],
-      ["Next tab", "chevron-right", "Ctrl+Tab"],
-      ["Close tab", "x", "Ctrl+W"],
-      ["Zoom out", "zoom-out", "Ctrl+Minus"],
-      ["Zoom in", "zoom-in", "Ctrl+Plus"],
-      ["Reopen tab", "undo-2", "Ctrl+Shift+T"]
-    ] },
-    { "name": "Sound and screen", "slots": 24, "items": [
-      { "kind": "slider", "label": "Volume", "icon": "volume-2", "wide": 4, "turn": { "type": "volume", "target": "master", "step": 2 } },
-      { "kind": "picker", "source": "output", "label": "Sound", "icon": "volume-2", "wide": 2 },
-      { "kind": "picker", "source": "input", "label": "Microphone", "icon": "mic", "wide": 2 },
-      { "kind": "picker", "source": "display", "label": "Screen", "icon": "monitor", "wide": 4 },
-      ["Previous", "skip-back", "MediaPrev"],
-      { "label": "Play or pause", "icon": "play", "color": "#4CC79A", "press": { "type": "media", "op": "playPause" } },
-      ["Next", "skip-forward", "MediaNext"],
-      { "label": "Mute", "icon": "volume-x", "press": { "type": "volume", "target": "master", "op": "mute" } },
-      { "label": "Open windows", "icon": "app-window", "press": { "type": "nav", "op": "page", "target": "Open windows" } },
-      { "label": "Close window", "icon": "x", "confirm": true, "press": { "type": "system", "op": "close" } },
-      { "label": "Show desktop", "icon": "monitor", "press": { "type": "system", "op": "desktop" } },
-      { "label": "Snap left", "icon": "panel-left", "press": { "type": "system", "op": "snapLeft" } },
-      { "label": "Next monitor", "icon": "monitor-up", "press": { "type": "system", "op": "nextMonitor" } },
+    { "name": "Power", "slots": 4, "columns": 2, "items": [
       { "label": "Lock", "icon": "lock", "press": { "type": "system", "op": "lock" } },
       { "label": "Screens off", "icon": "monitor-off", "press": { "type": "system", "op": "displayOff" } },
-      { "label": "Sleep", "icon": "moon", "color": "#F2606B", "confirm": true, "press": { "type": "system", "op": "sleep" } }
-    ] },
-    { "name": "Open windows", "folder": true, "dynamic": "windows", "items": [] }
+      { "label": "Sleep", "icon": "moon", "color": "#F2606B", "wide": 2, "confirm": true, "press": { "type": "system", "op": "sleep" } }
+    ] }
+  ],
+  "more": [
+    ["Escape", "x", "Esc"],
+    ["Tab", "arrow-right-to-line", "Tab"],
+    ["Space", "space", "Space"],
+    ["Start", "layout-grid", "Win"],
+    { "icon": "corner-down-left", "label": "Enter", "color": "#4CC79A", "press": { "type": "keys", "keys": "Enter" } },
+    { "icon": "delete", "label": "Backspace", "repeat": true, "press": { "type": "keys", "keys": "Backspace" } },
+    { "icon": "arrow-up", "label": "Up", "repeat": true, "press": { "type": "keys", "keys": "Up" } },
+    { "icon": "arrow-down", "label": "Down", "repeat": true, "press": { "type": "keys", "keys": "Down" } },
+    { "icon": "arrow-left", "label": "Left", "repeat": true, "press": { "type": "keys", "keys": "Left" } },
+    { "icon": "arrow-right", "label": "Right", "repeat": true, "press": { "type": "keys", "keys": "Right" } },
+    { "icon": "chevron-up", "label": "Page up", "repeat": true, "press": { "type": "keys", "keys": "PageUp" } },
+    { "icon": "chevron-down", "label": "Page down", "repeat": true, "press": { "type": "keys", "keys": "PageDown" } },
+    ["Back", "arrow-left", "Alt+Left"],
+    ["Forward", "arrow-right", "Alt+Right"],
+    ["Reload", "refresh-cw", "F5"],
+    ["New tab", "plus", "Ctrl+T"],
+    ["Previous tab", "chevron-left", "Ctrl+Shift+Tab"],
+    ["Next tab", "chevron-right", "Ctrl+Tab"],
+    ["Close tab", "x", "Ctrl+W"],
+    ["Reopen tab", "undo-2", "Ctrl+Shift+T"],
+    ["Zoom out", "zoom-out", "Ctrl+Minus"],
+    ["Zoom in", "zoom-in", "Ctrl+Plus"],
+    ["Full screen", "expand", "F11"]
   ]
 }

@@ -97,18 +97,33 @@ Write `{value}` in a command or text, and the number or colour goes in its place
 ## A remote for the sofa
 
 <p align="center">
-  <img src="docs/remote.png" alt="Three phones: a trackpad with mouse buttons, a keyboard and volume; typing into Chrome with the phone's own keyboard under a trackpad; and choosing between a desk monitor and a TV." width="100%">
+  <img src="docs/remote.png" alt="Three phones: a trackpad with mouse buttons and a box to type in; typing into Chrome with the phone's own keyboard under a trackpad; and lists to choose the screen, the sound and the microphone." width="100%">
 </p>
 
-For a PC on the TV or across the room. In the editor, choose **New screen**, then **Remote**. Your devices get a button for it at the top. One tap opens it, whatever program is in front, and another tap goes back.
+For a PC on the TV or across the room, or any time you want a mouse and keyboard on your phone. In the editor, choose **Add mouse and keyboard** at the bottom left, or **New screen** and then **Remote**. Your devices get a button for it at the top. One tap opens it, whatever program is in front, and another tap goes back.
 
 - **Trackpad** with left and right buttons. Set the pointer speed on the phone, in the menu at the top right.
-- **Keyboard.** Type with your phone's own keyboard. Swipe typing, corrections and emoji work too. Esc, Tab, arrows, Ctrl, Alt and Shift are above it, and the trackpad stays in reach. The crossed-out eye hides what you type, and stops the phone from learning it.
-- **Web address** and **Find on page** press the shortcut and open the keyboard in one tap.
-- **Sound and screen.** Choose the speakers, the microphone, and the monitor or TV to use. Each screen remembers its speakers, so going to the TV moves the sound there too.
-- **Sleep** and **Close window** ask for a second tap.
+- **Keyboard.** Tap the box under the trackpad and type with your phone's own keyboard. Swipe typing, corrections and emoji work too. Esc, Tab, arrows, Ctrl, Alt and Shift are above it, and the trackpad stays in reach. The crossed-out eye hides what you type, and stops the phone from learning it.
+- **Screen and sound.** Choose the monitor or TV, the speakers and the microphone with one tap. Each screen remembers its speakers, so going to the TV moves the sound there too.
+- **Lock**, **Screens off** and **Sleep** are on the **Power** page. **Sleep** and **Close window** ask for a second tap.
 
-It is a screen like any other: change it, or use its controls on your own screens. They are in the editor under **Sliders and pickers**. Any screen can have a button at the top, and any button can ask for a second tap.
+It is a screen like any other: change it, or use its controls on your own screens. They are in the editor under **Sliders and pickers**, with more buttons for it, such as arrow keys and browser tabs, under **Remote**. Any screen can have a button at the top, and any button can ask for a second tap.
+
+### Sign in to Windows from the sofa
+
+<p align="center">
+  <img src="docs/signin.png" alt="Two phones: the sign-in panel with a trackpad, keys and hidden text, and the deck with an orange button that opens the panel." width="70%">
+</p>
+
+Unlock the PC, sign in after a restart, and answer Windows' approval prompts, from devices you choose.
+
+1. Connect the phone, then open **Devices** in the editor.
+2. Under **Sign in to Windows**, switch the phone on and approve the Windows prompt. The first time, this adds a small Windows service.
+3. Lock the PC with Win+L. The panel opens on the phone. Tap the trackpad once, then type your PIN or password.
+
+The panel comes and goes by itself. After a restart the usual address works before anyone has signed in. Turn on **Start with Windows** in Settings, so that your screens come back once you have. When a program that runs as administrator is in front, an orange button at the top opens the same panel, because Windows ignores input from normal programs there.
+
+Keep a real keyboard within reach for the first try. The panel cannot wake a sleeping PC, press Ctrl+Alt+Del, or work before Windows has loaded, such as for a BitLocker PIN.
 
 ## On any screen
 
@@ -122,8 +137,8 @@ The page fills whatever it opens on. Connect as many devices as you like. Each o
 
 - **After a restart** your devices connect again by themselves. Turn on **Start with Windows** in Settings so Offhand is there when they do.
 - **If the PC gets a new network address**, scan the QR code again. To avoid that, reserve the PC's address in your router.
-- **Programs that run as administrator** ignore shortcuts from normal programs. Right-click the Offhand icon and choose **Restart as administrator** if you need to control one.
-- **The sign-in screen and Windows' own approval prompts** cannot be controlled. Windows keeps them away from programs like this one.
+- **Programs that run as administrator** ignore shortcuts from normal programs. To control them always, turn on **Start with Windows** and **As administrator** in Settings: Windows asks once, not at every start. To do it just this time, right-click the Offhand icon and choose **Restart as administrator**, or use the sign-in panel.
+- **The sign-in screen and Windows' own approval prompts** need the sign-in panel. Your own screens cannot control them.
 - **Brightness** works on laptop screens, and on monitors that accept it over the cable (DDC/CI).
 - **If the phone goes to sleep**, set its auto-lock to a longer time. Offhand asks it to stay awake, but some phones ignore that.
 
@@ -133,10 +148,13 @@ The page fills whatever it opens on. Connect as many devices as you like. Each o
 - **The QR code holds the key**, which is never sent over the network. Treat a picture of it like a password. **Make a new code** stops old ones from adding devices, and removing a device shuts it out.
 - **Devices can only use what is on your screens.** They send which control you touched, and a number or a colour where a control needs one. They cannot send commands of their own, and screens can only be edited on the PC.
 - **A trackpad or keyboard on a screen gives more.** Any device you connected can then do what a mouse and keyboard can. There is none until you add one, or the Remote.
+- **Signing in is off until you add a device**, and every device needs your approval in Windows. Each gets its own 256-bit key, which only the system and administrators can read on the PC. What you type goes from the phone straight to the service, encrypted: the normal Offhand program does not see it and cannot approve prompts. The service only accepts devices on your home network. Removing a device, or switching it off in **Devices**, takes effect at once.
+- **A device that may sign in is a key to your PC.** Whoever holds it unlocked can approve prompts and use whatever you left open. Do not add one on a PC where others decide about security, such as at work. **Remove the sign-in service** in **Devices** takes the service, its keys and its firewall rule off the PC.
+- **Starting as administrator is off until you turn it on.** Every device you connected can then also control administrator programs, and buttons with a command run it as administrator. Programs, files and links that a button opens still start with normal rights. Windows starts a copy in `C:\Program Files\Offhand` that other programs cannot change.
 - **Use it on networks you trust**, and do not forward its port to the internet. The empty web page itself is sent over plain http, because phones warn about https pages from a PC at home. It is the same for everyone, so somebody listening learns that you use Offhand, not what you do. Somebody who can also change traffic on your network could send your phone a fake page.
 - **No account and no tracking.** The only thing Offhand looks up on the internet is the newest version number, on GitHub. You can turn that off in Settings.
 
-Screens and settings are in `%APPDATA%\Offhand`. Deleted screens are kept in its `deleted` folder.
+Screens and settings are in `%APPDATA%\Offhand`. The sign-in service, and the copy that starts as administrator, are in `C:\Program Files\Offhand` if you use them. Deleted screens are kept in its `deleted` folder.
 
 ## Build it yourself
 
@@ -147,7 +165,7 @@ dotnet test tests/Offhand.Tests
 dotnet publish src/Offhand -c Release -o publish --self-contained
 ```
 
-To work on the web pages, run with `--www src/Offhand/wwwroot` and reload the page after a change. Use `--data <folder>`, `--port <number>` and `--local` (this PC only) to run a second copy for testing.
+To work on the web pages, run with `--www src/Offhand/wwwroot` and reload the page after a change. Use `--data <folder>`, `--port <number>` and `--local` (this PC only) to run a second copy for testing. For the sign-in panel without a Windows service, make a folder with a `signin.json` that holds `{"port":8790}`, run `Offhand.exe --signin-test-host <folder>`, and add `--signin <folder>` to the second copy.
 
 ## More like this
 

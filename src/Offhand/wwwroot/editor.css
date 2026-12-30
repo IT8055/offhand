@@ -136,6 +136,13 @@ input[type="range"] { width: 100%; accent-color: var(--brand); }
 .device .k-title { left: 8px; top: 4px; font-size: 9px; }
 .device .tile.k-row:has(.k-title) { padding-top: 17px; }
 .device .tile.k-list { padding-top: 14px; }
+.device .tile.k-all:has(.k-title) { padding-top: 17px; }
+.device .k-all .k-in { grid-auto-rows: minmax(22px, 1fr); grid-template-columns: 1fr 1fr; }
+.device .tile.k-all .k-part { padding: 2px 7px; gap: 6px; }
+.device .tile.k-all .k-part .ico { width: 13px; height: 13px; }
+.device .tile.k-all .k-part .lbl, .device .tile.k-field .lbl { font-size: 10px; }
+.device .tile.k-field { padding: 0 11px; gap: 8px; }
+.device .tile.k-field .ico { width: 15px; height: 15px; }
 .device .k-slider { padding: 0; }
 @container (min-aspect-ratio: 1.01 / 1) { .device .k-slider .k-in { padding: 0 12px; } }
 .device .k-pad { padding-bottom: 8px; background-size: 15px 15px; }
@@ -288,6 +295,9 @@ dialog { color: var(--text); }
 .lock .ico { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--good); }
 .device-head { display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid var(--line); }
 .modal .device-head h3 { font-size: 15px; font-weight: 650; color: var(--text); }
+.signin-list { display: grid; gap: 6px; }
+.signin-list .switch-row { padding: 9px 14px; border-radius: 14px; background: var(--raised); font-weight: 600; }
+.signin-list .switch-row small { font-weight: 400; }
 .devices { display: grid; gap: 6px; }
 .devices li { display: grid; grid-template-columns: auto 1fr 220px auto; align-items: center; gap: 11px; padding: 7px 8px 7px 14px; border-radius: 14px; background: var(--raised); }
 .devices input { border-color: transparent; background: transparent; font-weight: 600; padding: 0 6px; }
@@ -313,6 +323,8 @@ dialog { color: var(--text); }
 .about-links { display: grid; margin: 0 -10px; }
 .about-links span { flex: 1; color: var(--text); }
 .line.fresh, .line.fresh:hover { color: var(--brand); }
+.offer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.offer .quiet .ico { width: 15px; height: 15px; }
 .import-head { display: flex; align-items: center; gap: 14px; }
 .import-head .ico { width: 44px; height: 44px; }
 .import-head b { font-size: 17px; }

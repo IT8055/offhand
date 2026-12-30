@@ -93,12 +93,43 @@ export function NewScreenDialog({ templates, screens, addScreen, close }) {
     <//>`;
 }
 
+/** Which devices may use the Windows sign-in screen. Adding one goes through a Windows approval prompt. */
+function SignIn({ first, reload }) {
+  const [now, setNow] = useState(first);
+  const [busy, setBusy] = useState(null);
+  useEffect(() => setNow(first), [first]);
+  if (!now?.possible) return null;
+  async function run(what, path, method, done) {
+    setBusy(what);
+    try {
+      const reply = await api(path, { method });
+      setNow(reply.signIn ?? reply);
+      if (reply.problem) toast(reply.problem, true); else if (done) toast(done);
+    } catch (e) { toast(e.message, true); }
+    setBusy(null);
+    reload();
+  }
+  const change = (d, on) => on ? run(d.id, '/signin/' + d.id, 'POST', `${d.name} can sign in to Windows now. Lock the PC to try it.`) : run(d.id, '/signin/' + d.id, 'DELETE');
+  const some = now.devices.some(d => d.allowed);
+  return html`
+    <div class="device-head"><h3>Sign in to Windows</h3></div>
+    <p class="tip">Unlock this PC, sign in after a restart and answer Windows' approval prompts from the devices you choose. ${now.installed ? '' : 'This adds a small Windows service. '}Windows asks for your approval for each device.</p>
+    ${now.devices.length ? html`<div class="signin-list">${now.devices.map(d => html`
+      <label class="switch-row" key=${d.id}><span>${d.name}<small>${busy === d.id ? 'Waiting for Windows and the device' : d.allowed ? 'Can sign in and approve' : 'Cannot sign in'}</small></span>
+        <input type="checkbox" class="switch" aria-label=${`${d.name} can sign in to Windows`} checked=${d.allowed} disabled=${!!busy} onChange=${e => { const on = e.target.checked; e.target.checked = d.allowed; change(d, on); }} /></label>`)}</div>`
+    : html`<p class="tip">Connect a phone or tablet first. It then appears here.</p>`}
+    ${now.old && html`<div class="warn"><${Icon} name="shield" /><p>The sign-in service is from another version of Offhand, or uses another port.</p><button class="primary small" disabled=${!!busy} onClick=${() => run('update', '/signin/update', 'POST', 'The sign-in service is up to date')}>Update</button></div>`}
+    ${now.installed && !now.on && !busy && html`<div class="warn"><${Icon} name="shield" /><p>The sign-in service does not answer.</p><button class="primary small" onClick=${() => run('update', '/signin/update', 'POST', 'The sign-in service works again')}>Repair</button></div>`}
+    ${some && html`<p class="tip">Anyone who holds one of these devices unlocked can use this PC.${now.autostart ? '' : ' Turn on Start with Windows in Settings, so your screens come back after you sign in.'}</p>`}
+    ${now.installed && html`<button class="link" disabled=${!!busy} onClick=${() => run('remove', '/signin', 'DELETE', 'The sign-in service is removed')}>Remove the sign-in service</button>`}`;
+}
+
 export function ConnectDialog({ welcome, screens, connected, devices, close }) {
   const [info, setInfo] = useState(null);
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const refresh = () => api('/connect').then(setInfo).catch(e => toast(e.message, true));
-  useEffect(() => { refresh(); }, []);
+  useEffect(() => { refresh(); }, [connected.join()]);
   const link = info?.links[index];
   async function allow() {
     setBusy(true);
@@ -131,6 +162,7 @@ export function ConnectDialog({ welcome, screens, connected, devices, close }) {
           <${Select} aria-label=${`What ${d.name} shows`} value=${d.show ?? ''} options=${[['', 'Follows the program'], ...screens.map(s => [s.id, 'Always ' + s.name])]} onChange=${v => change(d, { show: v })} />
           <button class="quiet" title="Remove this device" aria-label=${`Remove ${d.name}`} onClick=${() => api('/devices/' + d.id, { method: 'DELETE' }).then(refresh)}><${Icon} name="trash" /></button></li>`)}</ul>`
       : html`<p class="tip">Connect as many as you like. Each one can follow the program you are using, or always show one screen.</p>`}
+      ${info?.signIn && html`<${SignIn} first=${info.signIn} reload=${refresh} />`}
       ${info && html`<button class="link" onClick=${async () => { await api('/connect/new-code', { method: 'POST' }); refresh(); toast('New code made. Connected devices keep working.'); }}>Make a new code</button>`}
     <//>`;
 }
@@ -179,14 +211,28 @@ export function AboutDialog({ version, website, repository, update, setUpdate, c
 
 export function SettingsDialog({ settings, version, changed, close }) {
   const set = async body => { try { changed(await api('/settings', { method: 'PUT', body })); } catch (e) { toast(e.message, true); } };
+  const [asking, setAsking] = useState(false);
+  useEffect(() => { api('/settings').then(changed).catch(() => {}); }, []); // it can also be changed next to the clock
+  async function start(on, admin) {
+    setAsking(true);
+    try {
+      const reply = await api('/autostart', { method: 'POST', body: { on, admin } });
+      changed(reply.settings);
+      if (reply.problem) toast(reply.problem, true); else if (reply.restart) toast('Offhand starts again as administrator now');
+    } catch (e) { toast(e.message, true); }
+    setAsking(false);
+  }
   return html`
     <${Modal} title="Settings" close=${close}>
-      <${Switch} label="Start with Windows" note="Runs in the background, next to the clock" checked=${settings.autostart} onChange=${v => set({ autostart: v })} />
+      <${Switch} label="Start with Windows" note="Runs in the background, next to the clock" checked=${settings.autostart} disabled=${asking} onChange=${v => start(v, false)} />
+      ${settings.canAdminStart && settings.autostart && html`<${Switch} label="As administrator" note=${asking ? 'Waiting for Windows' : 'To control programs that run as administrator. Windows asks once, then Offhand starts again'} checked=${settings.adminStart} disabled=${asking} onChange=${v => start(true, v)} />`}
+      ${settings.adminStart && html`<p class="tip">Every device you connected can control those programs too, and buttons with a command run it as administrator. What a button opens still starts normally.</p>`}
+      ${settings.adminStartOld && html`<div class="warn"><${Icon} name="shield" /><p>Windows starts another version of Offhand than this one.</p><button class="primary small" disabled=${asking} onClick=${() => start(true, true)}>Update</button></div>`}
       <${Switch} label="Show edits on devices" note="While this window is in front, devices show the screen you are editing" checked=${settings.followEditor} onChange=${v => set({ followEditor: v })} />
       <${Switch} label="Look for new versions" note="Asks GitHub for the latest version number when this window opens" checked=${settings.checkUpdates} onChange=${v => set({ checkUpdates: v })} />
       <div class="field"><span>Look</span><${Segment} label="Look" value=${settings.theme ?? 'dark'} options=${[['dark', 'Dark'], ['light', 'Light']]} onChange=${v => { document.documentElement.dataset.theme = v; set({ theme: v }); }} /></div>
-      <${Field} label="Port" note=${`In use now: ${settings.activePort}. A change takes effect after a restart, and devices then need to scan the code again.`}><input type="number" min="1024" max="65535" value=${settings.port} onChange=${e => set({ port: +e.target.value })} /><//>
-      ${!settings.admin && html`<p class="tip">Windows does not let Offhand control programs that run as administrator. If you need that, right-click the Offhand icon next to the clock and choose Restart as administrator.</p>`}
+      <${Field} label="Port" note=${`In use now: ${settings.activePort}. A change takes effect after a restart, and devices then need to scan the code again.`}><input type="number" min="1025" max="65535" value=${settings.port} onChange=${e => set({ port: +e.target.value })} /><//>
+      ${!settings.admin && !settings.adminStart && html`<p class="tip">Windows does not let Offhand control programs that run as administrator. If you need that, ${settings.canAdminStart ? 'turn on Start with Windows, then As administrator. To do it just this time, ' : ''}right-click the Offhand icon next to the clock and choose Restart as administrator.</p>`}
       <p class="tip">Version ${version}. Your screens are in ${settings.dataFolder}</p>
     <//>`;
 }

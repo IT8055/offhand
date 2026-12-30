@@ -193,6 +193,7 @@ public class RemoteTests
         Assert.Contains(controls, b => b.Kind == "pad");
         Assert.Equal(["display", "input", "output"], controls.Select(b => b.Source).OfType<string>().Order());
         Assert.True(controls.Single(b => b.Press?.Op == "sleep").Confirm);
+        Assert.Contains(screen.Pages.Single(p => p.Name == "Power").Buttons, b => b?.Press?.Op == "sleep");
         foreach (var page in screen.Pages.Where(p => p.Dynamic is null)) Assert.DoesNotContain(null, page.Buttons); // nothing left empty
     }
 }

@@ -110,6 +110,12 @@ static class Native
         finally { CloseHandle(process); }
     }
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint RegisterWindowMessageW(string name);
+    [DllImport("user32.dll")] static extern bool ChangeWindowMessageFilter(uint message, uint action);
+
+    /// <summary>The taskbar tells programs when it is there. One that runs as administrator only hears that if it asks to.</summary>
+    public static void HearTaskbar() => ChangeWindowMessageFilter(RegisterWindowMessageW("TaskbarCreated"), 1);
+
     // Input
 
     [StructLayout(LayoutKind.Sequential)]

@@ -16,8 +16,10 @@ public sealed class AppServices : IAsyncDisposable
     public required ActionRunner Runner { get; init; }
     public required Pairing Pairing { get; init; }
     public required DeckHub Hub { get; init; }
+    public required SignIn.SignInLink SignIn { get; init; }
     public required App.Dialogs Dialogs { get; init; }
     public required Action ShowDeckWindow { get; init; }
+    public required Action Quit { get; init; }
     public bool LocalOnly { get; init; }
 
     /// <summary>Lets the editor page use the API. New at every start.</summary>
@@ -33,6 +35,7 @@ public sealed class AppServices : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        SignIn.Dispose();
         Runner.StopAll();
         await Web.DisposeAsync();
         Brightness.Dispose();

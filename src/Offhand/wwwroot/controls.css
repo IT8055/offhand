@@ -123,6 +123,17 @@
 .k-row { padding: 6px; }
 .k-row:has(.k-title) { padding-top: 27px; }
 .k-row .k-part[aria-pressed="true"] { background: color-mix(in oklab, var(--c) 40%, var(--raised)); box-shadow: inset 0 0 0 2px var(--c); }
+.k-all { padding: 6px; }
+.k-all:has(.k-title) { padding-top: 27px; }
+.k-all .k-in { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); grid-auto-rows: minmax(46px, 76px); overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: none; border-radius: 13px; }
+.k-all .k-part { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 4px 12px; text-align: left; touch-action: pan-x pan-y; }
+.k-all .k-part[aria-pressed="true"] { background: color-mix(in oklab, var(--c) 40%, var(--raised)); box-shadow: inset 0 0 0 2px var(--c); }
+.tile.k-all .k-part .ico { flex: none; width: 21px; height: 21px; }
+.tile.k-all .k-part .lbl { font-size: 14px; line-height: 1.2; }
+.k-all .k-part small { display: block; margin-top: 1px; font-size: 11.5px; font-weight: 450; color: var(--muted); }
+.tile.k-field { flex-direction: row; justify-content: flex-start; gap: 13px; padding: 0 18px; background: var(--raised); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--c) 55%, transparent); }
+.tile.k-field .ico { width: 25px; height: 25px; }
+.tile.k-field .lbl { font-size: 16px; color: var(--muted); }
 .k-list { padding: 24px 10px 8px; }
 .k-list .k-title { right: 26px; }
 .k-now { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; max-width: 100%; }

@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
@@ -28,40 +27,31 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
     string? _visitingFrom;
     bool _visitStays;
     readonly HashSet<string> _sentIcons = [];
-    SecureChannel? _channel;
+    readonly Wire _wire = new(socket, address);
     string _sentFocus = "";
     string _sentScreens = "";
+    string _sentSignIn = "";
 
     public string DeviceId { get; private set; } = "";
 
-    public async Task<bool> AuthenticateAsync(CancellationToken cancel)
+    /// <summary>The page is from a version that did not say so yet. Later ones load again by themselves.</summary>
+    public bool HasOldPage { get; private set; }
+    public bool IsRemote { get; } = !System.Net.IPAddress.TryParse(address, out var ip) || !System.Net.IPAddress.IsLoopback(ip) || Assets.DevFolder is not null;
+
+    public Task<bool> AuthenticateAsync(CancellationToken cancel) => _wire.IntroduceAsync(them =>
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-        timeout.CancelAfter(TimeSpan.FromSeconds(15));
-        var nonce = Pairing.NewNonce();
-        await WriteAsync(new { T = "hello", Nonce = nonce }, timeout.Token);
-        if (await ReadAsync(timeout.Token) is not { } message || Text(message, "t") != "auth") return false;
-        var theirs = Text(message, "nonce");
-        var device = hub.Pairing.Authenticate(address, Text(message, "id"), Text(message, "name"), nonce, theirs, Text(message, "proof"), Flag(message, "pair"));
-        if (device is null)
-        {
-            await WriteAsync(new { T = "denied" }, timeout.Token);
-            await socket.CloseOutputAsync(WebSocketCloseStatus.PolicyViolation, "denied", timeout.Token);
-            return false;
-        }
-        DeviceId = device.Id;
-        // From here on nothing is readable on the network, in either direction. That the device can read this
-        // answer also shows it that it reached the right PC.
-        _channel = new SecureChannel(device.Key, nonce, theirs);
-        await WriteAsync(new { T = "ok" }, timeout.Token);
-        return true;
-    }
+        var device = hub.Pairing.Authenticate(address, them);
+        DeviceId = device?.Id ?? "";
+        HasOldPage = them.Build.Length == 0;
+        return device?.Key;
+    }, cancel);
 
     public async Task RunAsync(CancellationToken cancel)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancel, _closed.Token);
         var token = linked.Token;
         Sync();
+        if (HasOldPage) Toast("Offhand was updated on your PC. Close this page and open it again.", false);
         var tasks = new[] { SendLoop(token), CommandLoop(token), StateLoop(token), ReceiveLoop(token) };
         await Task.WhenAny(tasks);
         await linked.CancelAsync();
@@ -102,6 +92,11 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
             var focusText = JsonSerializer.Serialize(focus, Json.Options);
             if (focusText != _sentFocus) { _sentFocus = focusText; Post(focus); }
 
+            var may = hub.SignIn.MaySignIn(DeviceId);
+            var signIn = (T: "signin", Port: may ? hub.SignIn.PanelPort : null, Screen: may ? hub.SignIn.Screen : "");
+            var signInText = signIn.ToString();
+            if (signInText != _sentSignIn) { _sentSignIn = signInText; Post(new { signIn.T, signIn.Port, signIn.Screen }); }
+
             if (!ReferenceEquals(screen, _screen))
             {
                 _screen = screen;
@@ -112,6 +107,8 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
         }
         WakeState();
     }
+
+    public void SendSignInKey(int port, string key) => Post(new { T = "signin", Port = port, Key = key, hub.SignIn.Screen });
 
     public void WakeState()
     {
@@ -258,13 +255,14 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
 
     async Task ReceiveLoop(CancellationToken cancel)
     {
-        while (await ReadAsync(cancel) is { } message)
+        while (await _wire.ReadAsync(cancel) is { } message)
         {
-            var type = Text(message, "t");
-            var id = Text(message, "id");
+            var type = message.Text("t");
+            var id = message.Text("id");
             switch (type)
             {
                 case "ping": Post(new { T = "pong" }); break;
+                case "signin": hub.SignIn.Delivered(DeviceId, message.Text("o") == "works"); break;
                 case "pin":
                     _visiting = null;
                     hub.Pairing.Configure(DeviceId, null, id);
@@ -274,18 +272,16 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
                     else { _visiting = null; Sync(); }
                     break;
                 case "tap" or "long" or "down" or "up" or "turn" or "set" or "push":
-                    var delta = Number(message, "d") is var d && double.IsFinite(d) ? (int)Math.Clamp(d, -60, 60) : 0;
-                    await _commands.Writer.WriteAsync(new Command(type, id, delta, Number(message, "v"), Flag(message, "fn")), cancel);
+                    await _commands.Writer.WriteAsync(new Command(type, id, message.Whole("d", -60, 60), message.Number("v"), message.Flag("fn")), cancel);
                     break;
                 case "pick" or "color" or "click" or "key":
-                    await _commands.Writer.WriteAsync(new Command(type, id, 0, 0, false, Text(message, "o")), cancel);
+                    await _commands.Writer.WriteAsync(new Command(type, id, 0, 0, false, message.Text("o")), cancel);
                     break;
                 case "type":
-                    var back = Number(message, "back") is var n && double.IsFinite(n) ? (int)Math.Clamp(n, 0, 5000) : 0;
-                    await _commands.Writer.WriteAsync(new Command(type, id, back, 0, false, Text(message, "text")), cancel);
+                    await _commands.Writer.WriteAsync(new Command(type, id, message.Whole("back", 0, 5000), 0, false, message.Text("text")), cancel);
                     break;
                 case "move" or "wheel":
-                    await _commands.Writer.WriteAsync(new Command(type, id, 0, 0, false, "", Distance(message, "x"), Distance(message, "y")), cancel);
+                    await _commands.Writer.WriteAsync(new Command(type, id, 0, 0, false, "", message.Distance("x"), message.Distance("y")), cancel);
                     break;
             }
         }
@@ -438,59 +434,8 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
 
     async Task SendLoop(CancellationToken cancel)
     {
-        await foreach (var bytes in _outbox.Reader.ReadAllAsync(cancel)) await WriteAsync(bytes, cancel);
+        await foreach (var bytes in _outbox.Reader.ReadAllAsync(cancel)) await _wire.WriteAsync(bytes, cancel);
     }
-
-    Task WriteAsync(object message, CancellationToken cancel) => WriteAsync(JsonSerializer.SerializeToUtf8Bytes(message, Json.Options), cancel);
-
-    Task WriteAsync(byte[] json, CancellationToken cancel) => _channel is { } channel
-        ? socket.SendAsync(channel.Seal(json), WebSocketMessageType.Binary, true, cancel)
-        : socket.SendAsync(json, WebSocketMessageType.Text, true, cancel);
-
-    async Task<JsonElement?> ReadAsync(CancellationToken cancel)
-    {
-        const int limit = 16 * 1024;
-        var buffer = ArrayPool<byte>.Shared.Rent(limit);
-        try
-        {
-            while (true)
-            {
-                var length = 0;
-                ValueWebSocketReceiveResult part;
-                do
-                {
-                    if (length >= limit) return null;
-                    part = await socket.ReceiveAsync(buffer.AsMemory(length, limit - length), cancel);
-                    if (part.MessageType == WebSocketMessageType.Close) return null;
-                    length += part.Count;
-                } while (!part.EndOfMessage);
-                var json = buffer.AsMemory(0, length);
-                if (_channel is not null)
-                {
-                    // Anything that is not encrypted, or was changed or repeated on the way, ends the connection.
-                    if (part.MessageType != WebSocketMessageType.Binary || _channel.Open(json.Span) is not { } opened)
-                    {
-                        Log.Write($"Closed a connection from {address}: a message was not genuine.");
-                        return null;
-                    }
-                    json = opened;
-                }
-                try
-                {
-                    using var document = JsonDocument.Parse(json);
-                    if (document.RootElement.ValueKind == JsonValueKind.Object) return document.RootElement.Clone();
-                }
-                catch (JsonException) { } // ignore anything that is not a message
-            }
-        }
-        finally { ArrayPool<byte>.Shared.Return(buffer); }
-    }
-
-    static string Text(JsonElement? m, string name) => m!.Value.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
-    static bool Flag(JsonElement m, string name) => m.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.True;
-    static double Number(JsonElement m, string name) => m.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;
-
-    static double Distance(JsonElement m, string name) => Number(m, name) is var v && double.IsFinite(v) ? Math.Clamp(v, -2000, 2000) : 0;
 
     public ValueTask DisposeAsync()
     {
@@ -500,7 +445,7 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
         _outbox.Writer.TryComplete();
         _closed.Dispose();
         _wake.Dispose();
-        _channel?.Dispose();
+        _wire.Dispose();
         return ValueTask.CompletedTask;
     }
 }

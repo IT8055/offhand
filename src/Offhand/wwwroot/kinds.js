@@ -182,11 +182,11 @@ export function createKinds({ make, send, feedback, register, values, store, she
       send({ t: 'pick', id: b.id, o: o.id });
       if (b.source && o.id !== values.get(b.id)?.pick) toast(`Changing to ${o.label}`); // this can take a moment
     };
-    if (b.view === 'row') {
-      const el = frame(b, 'picker k-row'), body = make('div', 'k-in');
+    if (b.view === 'row' || b.view === 'all') {
+      const el = frame(b, 'picker k-' + b.view), body = make('div', 'k-in');
       if (b.label) el.append(make('span', 'k-title', b.label));
       el.append(body);
-      let drawn = null, parts = [];
+      let drawn = null, parts = [], reached = null;
       register(b.id, { update() {
         const options = optionsOf(b), all = JSON.stringify(options), now = values.get(b.id)?.pick;
         if (all !== drawn) {
@@ -195,12 +195,23 @@ export function createKinds({ make, send, feedback, register, values, store, she
             const part = make('button', 'k-part');
             if (o.color) part.style.setProperty('--c', o.color);
             part.append(...face(o));
-            tapping(part, () => choose(o));
+            if (b.view === 'all') {
+              if (o.detail) part.lastChild.append(make('small', '', o.detail));
+              part.onclick = () => { feedback(); choose(o); }; // not on touch: the finger may be scrolling the list
+            } else tapping(part, () => choose(o));
             return part;
           });
           body.replaceChildren(...(parts.length ? parts : [make('span', 'lbl', nothing(b))]));
         }
         parts.forEach((p, i) => p.setAttribute('aria-pressed', options[i].id === now));
+        // A list can be longer than its place. Show the choice in use, but leave the list alone after that.
+        const at = parts[options.findIndex(o => o.id === now)];
+        if (b.view === 'all' && at && now !== reached) requestAnimationFrame(() => {
+          if (!body.clientHeight) return;
+          reached = now;
+          const from = at.offsetTop - body.offsetTop, to = from + at.offsetHeight;
+          if (from < body.scrollTop) body.scrollTop = from; else if (to > body.scrollTop + body.clientHeight) body.scrollTop = to - body.clientHeight;
+        });
       } });
       return el;
     }
@@ -388,7 +399,7 @@ export function createKinds({ make, send, feedback, register, values, store, she
   const typer = createTyper({ make, send, feedback, tapping });
 
   function type(b) {
-    const el = make('button', 'tile kind k-type');
+    const el = make('button', 'tile kind k-type' + (b.wide > 2 ? ' k-field' : ''));
     if (b.color) el.style.setProperty('--c', b.color);
     el.append(iconElement(b.icon ?? 'keyboard'), make('span', 'lbl', b.label ?? 'Keyboard'));
     // "click" and not the lift of the finger: phones only open their keyboard for a click.

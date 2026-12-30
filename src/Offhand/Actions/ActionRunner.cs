@@ -206,19 +206,13 @@ public sealed class ActionRunner(ForegroundTracker tracker, InputInjector input,
     /// <summary>One change to the text: takes back characters from the end, then types new ones.</summary>
     public void Edit(int back, string text, IDeckClient? client)
     {
-        text = string.Concat(text.Where(c => !char.IsControl(c)));
-        if (back <= 0 && text.Length == 0 || !Target(client)) return;
-        input.Backspace(Math.Min(back, MaxEdit));
-        input.Type(text.Length > MaxEdit ? text[..MaxEdit] : text);
+        if ((back > 0 || text.Length > 0) && Target(client)) input.Edit(back, text);
     }
-
-    const int MaxEdit = 2000;
 
     /// <summary>One key press from the keyboard control, such as "Left" or "Ctrl+C".</summary>
     public void Key(string keys, IDeckClient? client)
     {
-        if (keys.Length > 40 || !KeyChord.TryParse(keys, out var chords, out _) || chords.Count != 1 || !Target(client)) return;
-        input.Tap(chords);
+        if (Target(client)) input.Key(keys);
     }
 
     // The trackpad works like a mouse, so it acts on whatever is under the pointer and leaves the focus alone.
@@ -396,16 +390,11 @@ public sealed class ActionRunner(ForegroundTracker tracker, InputInjector input,
     {
         var target = Environment.ExpandEnvironmentVariables(action.Type == "focusApp" ? action.Cwd ?? action.Target ?? "" : action.Target ?? "").Trim().Trim('"');
         if (target.Length == 0) return;
-        using var process = Process.Start(new ProcessStartInfo(target)
-        {
-            UseShellExecute = true,
-            Arguments = Environment.ExpandEnvironmentVariables(action.Args ?? ""),
-            WorkingDirectory = File.Exists(target) ? Path.GetDirectoryName(target) ?? "" : "",
-        });
+        Launcher.Open(target, Environment.ExpandEnvironmentVariables(action.Args ?? ""), File.Exists(target) ? Path.GetDirectoryName(target) ?? "" : "");
     }
 
     /// <summary>
-    /// Runs a command line. Problems are always reported to the phone, and the output too if the user asked for it.
+    /// Runs a command line, with the rights that Offhand has. Problems are always reported to the phone, and the output too if the user asked for it.
     /// Only a macro step that says so waits for the command to finish.
     /// </summary>
     static async Task RunCommandAsync(ActionDef action, IDeckClient? client, CancellationToken cancel)

@@ -92,6 +92,27 @@ public sealed class InputInjector
         }
     }
 
+    /// <summary>
+    /// Type with the keys of the keyboard where that is possible, instead of sending characters. The sign-in screen
+    /// only takes keys.
+    /// </summary>
+    public bool RealKeys { get; set; }
+
+    /// <summary>Takes back characters that were typed before, then types. Anything that is not a character is left out.</summary>
+    public void Edit(int back, string text)
+    {
+        const int most = 2000;
+        text = string.Concat(text.Where(c => !char.IsControl(c)));
+        Backspace(Math.Min(back, most));
+        Type(text.Length > most ? text[..most] : text);
+    }
+
+    /// <summary>One key press, such as "Left" or "Ctrl+C".</summary>
+    public void Key(string keys)
+    {
+        if (keys.Length <= 40 && KeyChord.TryParse(keys, out var chords, out _) && chords.Count == 1) Tap(chords);
+    }
+
     public void Type(string text)
     {
         lock (_gate)
@@ -106,6 +127,11 @@ public sealed class InputInjector
                     batch.Add(Key(vk, layout, false));
                     batch.Add(Key(vk, layout, true));
                 }
+                else if (RealKeys && KeysFor(c, layout) is { } keys)
+                {
+                    batch.AddRange(keys.Select(k => Key(k, layout, false)));
+                    batch.AddRange(keys.Reverse().Select(k => Key(k, layout, true)));
+                }
                 else
                 {
                     batch.Add(Unicode(c, false));
@@ -118,6 +144,20 @@ public sealed class InputInjector
             }
             Send(batch);
         }
+    }
+
+    /// <summary>The keys that make a character in a keyboard layout, or null when there is no key for it or it is an accent that waits for a letter.</summary>
+    internal static ushort[]? KeysFor(char c, nint layout)
+    {
+        const uint waits = 0x80000000;
+        var found = VkKeyScanExW(c, layout);
+        var (key, with) = ((ushort)(found & 0xFF), found >> 8);
+        if (found == -1 || with > 7 || (MapVirtualKeyExW(key, 2, layout) & waits) != 0 && with == 0) return null;
+        List<ushort> keys = [];
+        if ((with & 2) != 0) keys.Add(KeyChord.Ctrl);
+        if ((with & 4) != 0) keys.Add((with & 2) != 0 ? (ushort)0xA5 : KeyChord.Alt); // with Ctrl it is AltGr
+        if ((with & 1) != 0) keys.Add(KeyChord.Shift);
+        return [.. keys, key];
     }
 
     /// <summary>Takes back characters that were typed before.</summary>

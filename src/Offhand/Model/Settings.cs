@@ -22,6 +22,9 @@ public sealed class AppSettings
     public List<PairedDevice> Devices { get; set; } = [];
     public int[]? EditorBounds { get; set; }
 
+    /// <summary>Devices that were removed while the sign-in service did not run. It still has to forget them.</summary>
+    public List<string> ForgetSignIn { get; set; } = [];
+
     /// <summary>The sound output that was last chosen for each combination of screens.</summary>
     public Dictionary<string, string> SoundForScreens { get; set; } = [];
 

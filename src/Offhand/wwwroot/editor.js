@@ -253,6 +253,11 @@ function App() {
 
   // Screens
 
+  async function addRemote() {
+    try { await addScreen(await api('/screens/template/remote', { method: 'POST' }), 'Remote added. Your devices have a button for it at the top.'); }
+    catch (e) { toast(e.message, true); }
+  }
+
   async function addScreen(next, message) {
     ownSave.current = Date.now();
     const added = await api('/screens', { method: 'POST', body: next });
@@ -320,7 +325,7 @@ function App() {
   return html`
     <div class="app" onDragOver=${e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); }}
       onDrop=${e => { if (e.dataTransfer.files[0]) { e.preventDefault(); importFile(e.dataTransfer.files[0]); } }}>
-      <${Sidebar} ...${{ screens, selectedId, focus, connected, devices, choose, reorder, setDialog, importFile, update }} />
+      <${Sidebar} ...${{ screens, selectedId, focus, connected, devices, choose, reorder, setDialog, importFile, update, addRemote, oldStart: data.settings.adminStartOld }} />
       <main class="work">
         ${screen ? html`
           <header class="top">
@@ -365,7 +370,8 @@ function App() {
     </div>`;
 }
 
-function Sidebar({ screens, selectedId, focus, connected, devices, choose, reorder, setDialog, importFile, update }) {
+function Sidebar({ screens, selectedId, focus, connected, devices, choose, reorder, setDialog, importFile, update, addRemote, oldStart }) {
+  const [noRemote, setNoRemote] = useState(() => !!localStorage.getItem('offhand.noRemote'));
   const [over, setOver] = useState(-1);
   const dragged = useRef(-1);
   const file = useRef();
@@ -389,6 +395,9 @@ function Sidebar({ screens, selectedId, focus, connected, devices, choose, reord
       </ul>
       <div class="rail-foot">
         ${update?.newer && html`<button class="line fresh" onClick=${() => setDialog({ type: 'about' })}><${Icon} name="circle-arrow-up" />Version ${update.latest} is available</button>`}
+        ${oldStart && html`<button class="line fresh" onClick=${() => setDialog({ type: 'settings' })}><${Icon} name="shield" />Windows starts another version</button>`}
+        ${!noRemote && !screens.some(s => s.quick) && html`<div class="offer"><button class="line fresh" onClick=${addRemote}><${Icon} name="sofa" /><span>Add mouse and keyboard</span></button>
+          <button class="quiet" title="Not now" aria-label="Do not offer a mouse and keyboard" onClick=${() => { localStorage.setItem('offhand.noRemote', '1'); setNoRemote(true); }}><${Icon} name="x" /></button></div>`}
         <button class="line" onClick=${() => file.current.click()}><${Icon} name="download" />Import a screen</button>
         <input ref=${file} type="file" accept=".offhand,application/json" hidden onChange=${e => { if (e.target.files[0]) importFile(e.target.files[0]); e.target.value = ''; }} />
         <button class="connect" onClick=${() => setDialog({ type: 'connect' })}>

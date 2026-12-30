@@ -40,6 +40,17 @@ public static class Network
         catch (SocketException) { return null; }
     }
 
+    /// <summary>True for this PC, and for addresses that only exist inside a home or office network.</summary>
+    public static bool IsHome(IPAddress? address)
+    {
+        if (address is null) return false;
+        if (address.IsIPv4MappedToIPv6) address = address.MapToIPv4();
+        if (IPAddress.IsLoopback(address)) return true;
+        if (address.AddressFamily == AddressFamily.InterNetworkV6) return address.IsIPv6LinkLocal || address.IsIPv6UniqueLocal;
+        var b = address.GetAddressBytes();
+        return b[0] == 10 || (b[0] == 172 && b[1] is >= 16 and < 32) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254);
+    }
+
     /// <summary>
     /// Accepts only addresses that really are this PC. A web page elsewhere could otherwise point its own name
     /// at this PC and talk to the deck through the user's browser.
@@ -104,14 +115,15 @@ public static class Network
 
     /// <summary>
     /// Adds the rule. Windows asks for administrator approval. The rule covers this program and port only, and
-    /// only private and work networks. Older rules for this program go first, because a "block" rule left by
+    /// only private and work networks. The copy in Program Files also needs the port of the sign-in panel. Older rules for this program go first, because a "block" rule left by
     /// the Windows prompt would win over it.
     /// </summary>
     public static async Task<bool> OpenFirewallAsync(int port)
     {
         var exe = Environment.ProcessPath!;
+        var ports = exe.Equals(SignIn.SignInPlace.Installed.Program, StringComparison.OrdinalIgnoreCase) ? $"{SignIn.SignInPlace.PanelPort(port)},{port}" : port.ToString();
         var script = $"netsh advfirewall firewall delete rule name=all program=\"{exe}\" & " +
-                     $"netsh advfirewall firewall add rule name=\"{RuleName}\" dir=in action=allow protocol=TCP localport={port} program=\"{exe}\" profile=private,domain";
+                     $"netsh advfirewall firewall add rule name=\"{RuleName}\" dir=in action=allow protocol=TCP localport={ports} program=\"{exe}\" profile=private,domain";
         try
         {
             using var process = Process.Start(new ProcessStartInfo("cmd.exe", $"/d /s /c \"{script}\"")

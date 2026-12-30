@@ -127,15 +127,33 @@ static class EditorApi
                 Firewall = (s.LocalOnly ? FirewallState.Open : await Network.FirewallAsync(s.Web.Port)).ToString(),
                 s.LocalOnly,
                 Devices = Devices(s),
+                SignIn = SignInView(s),
             };
         });
         api.MapGet("/devices", () => Devices(s));
         api.MapPost("/connect/new-code", () => { s.Pairing.ResetCode(); return Results.Ok(); });
-        api.MapPost("/connect/network-settings", () => { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:network") { UseShellExecute = true })?.Dispose(); return Results.Ok(); });
+        api.MapPost("/connect/network-settings", () => { Win.Launcher.Open("ms-settings:network"); return Results.Ok(); });
         api.MapPost("/connect/firewall", async () => new { Done = await Network.OpenFirewallAsync(s.Web.Port) });
-        api.MapDelete("/devices/{id}", (string id) => s.Pairing.Forget(id) ? Results.Ok() : Results.NotFound());
+        api.MapDelete("/devices/{id}", async (string id) =>
+        {
+            if (!await s.SignIn.ForgetAsync(id)) s.Store.Update(x => x.ForgetSignIn = [.. x.ForgetSignIn.Append(id).Distinct()]);
+            return s.Pairing.Forget(id) ? Results.Ok() : Results.NotFound();
+        });
         api.MapPut("/devices/{id}", (string id, DeviceRequest r) => s.Pairing.Configure(id, r.Name, r.Show) ? Results.Ok() : Results.NotFound());
         api.MapPost("/deck-window", () => { s.ShowDeckWindow(); return Results.Ok(); });
+
+        // Signing in to Windows from a device. Everything that adds a right goes through a Windows approval prompt.
+
+        api.MapPost("/signin/{id}", async (string id) =>
+        {
+            if (s.Store.Update(x => x.Devices.FirstOrDefault(d => d.Id == id), false) is not { } device) return Results.NotFound();
+            var problem = s.Hub.HasOldPage(id) ? $"{device.Name} still shows the page from before Offhand was updated. Close that page and open it again. Then switch this on."
+                : await s.SignIn.AllowAsync(device, s.Web.Port, (port, key) => s.Hub.SendSignInKey(id, port, key));
+            return Results.Ok(new { Problem = problem, SignIn = SignInView(s) });
+        });
+        api.MapDelete("/signin/{id}", async (string id) => { await s.SignIn.ForgetAsync(id); return SignInView(s); });
+        api.MapPost("/signin/update", async () => new { Problem = await s.SignIn.SetupAsync(SignIn.SetupRequest.Update, s.Web.Port), SignIn = SignInView(s) });
+        api.MapDelete("/signin", async () => new { Problem = await s.SignIn.SetupAsync(SignIn.SetupRequest.Remove, s.Web.Port), SignIn = SignInView(s) });
 
         api.MapPut("/settings", (SettingsRequest r) =>
         {
@@ -144,11 +162,21 @@ static class EditorApi
                 x.FollowEditor = r.FollowEditor ?? x.FollowEditor;
                 x.CheckUpdates = r.CheckUpdates ?? x.CheckUpdates;
                 x.Theme = r.Theme ?? x.Theme;
-                if (r.Port is >= 1024 and <= 65535) x.Port = r.Port.Value;
+                if (r.Port is >= 1025 and <= 65535) x.Port = r.Port.Value;
                 return true;
             });
-            if (r.Autostart is { } autostart) App.Autostart.Set(autostart);
             return SettingsView(s);
+        });
+        api.MapGet("/settings", () => SettingsView(s));
+        api.MapPost("/autostart", async (AutostartRequest r) =>
+        {
+            // Windows would start the normal one, with other screens.
+            if (s.LocalOnly) return Results.BadRequest(new { Error = "A copy for testing does not start with Windows." });
+            var problem = await App.Autostart.SetAsync(r.On, r.Admin, s.Web.Port);
+            // The copy with administrator rights waits for this one to close.
+            var restart = problem is null && r is { On: true, Admin: true } && !Environment.IsPrivilegedProcess;
+            if (restart) _ = Task.Delay(1500).ContinueWith(_ => s.Quit());
+            return Results.Ok(new { Problem = problem, Restart = restart, Settings = SettingsView(s) });
         });
 
         // About
@@ -158,7 +186,7 @@ static class EditorApi
         api.MapPost("/open/{name}", (string name) =>
         {
             if (About.Link(name, s.Web.Port) is not { } address) return Results.NotFound();
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(address) { UseShellExecute = true })?.Dispose();
+            Win.Launcher.Open(address);
             return Results.Ok();
         });
 
@@ -194,8 +222,21 @@ static class EditorApi
     static object SettingsView(AppServices s) => new
     {
         s.Store.Settings.FollowEditor, s.Store.Settings.CheckUpdates, s.Store.Settings.Theme, s.Store.Settings.Port, ActivePort = s.Web.Port,
-        Autostart = App.Autostart.IsOn, DataFolder = s.Store.Root, Admin = Environment.IsPrivilegedProcess,
+        Autostart = !s.LocalOnly && App.Autostart.IsOn, DataFolder = s.Store.Root, Admin = Environment.IsPrivilegedProcess,
+        AdminStart = !s.LocalOnly && App.AdminStart.IsOn, AdminStartOld = !s.LocalOnly && App.AdminStart.IsOn && App.AdminStart.IsOld, CanAdminStart = App.AdminStart.IsPossible && !s.LocalOnly,
     };
+
+    static object SignInView(AppServices s)
+    {
+        var here = s.Hub.RemoteIds();
+        return new
+        {
+            Possible = !s.LocalOnly || Assets.DevFolder is not null, Installed = s.SignIn.IsInstalled, On = s.SignIn.IsOn,
+            Old = s.SignIn.IsOn && (s.SignIn.Version < SignIn.SignInPlace.Version || s.SignIn.DeckPort != s.Web.Port),
+            Devices = s.Store.Update(x => x.Devices.OrderBy(d => d.Name).Select(d => new { d.Id, d.Name, Allowed = s.SignIn.MaySignIn(d.Id), Here = here.Contains(d.Id) }).Where(d => d.Allowed || d.Here).ToList(), false),
+            Autostart = App.Autostart.IsOn,
+        };
+    }
 
     static object Devices(AppServices s)
     {
@@ -220,5 +261,6 @@ static class EditorApi
 
     sealed record IdRequest(string? Id);
     sealed record DeviceRequest(string? Name, string? Show);
-    sealed record SettingsRequest(bool? FollowEditor, string? Theme, int? Port, bool? Autostart, bool? CheckUpdates);
+    sealed record SettingsRequest(bool? FollowEditor, string? Theme, int? Port, bool? CheckUpdates);
+    sealed record AutostartRequest(bool On, bool Admin);
 }

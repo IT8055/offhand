@@ -12,7 +12,7 @@ namespace Offhand.Server;
 public sealed class Pairing(Store store)
 {
     const string Alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // 32 characters that are hard to confuse
-    readonly Dictionary<string, (int Count, DateTime Until)> _failures = [];
+    readonly AttemptLimit _attempts = new();
 
     public event Action? DevicesChanged;
     public event Action<PairedDevice>? NewDevice;
@@ -38,27 +38,18 @@ public sealed class Pairing(Store store)
 
     static string Hmac(byte[] key, string message) => Convert.ToHexStringLower(HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(message)));
 
-    static bool Same(string a, string b) => CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(a), Encoding.UTF8.GetBytes(b));
+    internal static bool Same(string a, string b) => CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(a), Encoding.UTF8.GetBytes(b));
 
-    public bool IsBlocked(string address)
-    {
-        lock (_failures) return _failures.TryGetValue(address, out var f) && f.Count >= 10 && f.Until > DateTime.UtcNow;
-    }
+    public bool IsBlocked(string address) => _attempts.IsBlocked(address);
 
-    void Failed(string address)
-    {
-        lock (_failures)
-        {
-            var count = _failures.TryGetValue(address, out var f) && f.Until > DateTime.UtcNow ? f.Count + 1 : 1;
-            _failures[address] = (count, DateTime.UtcNow.AddMinutes(1));
-        }
-    }
+    internal static bool IsWellFormed(Introduction them) => them.Id.Length is >= 8 and <= 64 && them.Id.All(char.IsAsciiLetterOrDigit)
+        && them.DeviceNonce.Length == 32 && them.DeviceNonce.All(char.IsAsciiHexDigitLower);
 
-    /// <summary>Checks a device. With <paramref name="pairing"/> it proves knowledge of the QR key or the code, and is remembered.</summary>
-    public PairedDevice? Authenticate(string address, string id, string name, string nonce, string deviceNonce, string proof, bool pairing)
+    /// <summary>Checks a device. When it pairs, it proves knowledge of the QR key or the code, and is remembered.</summary>
+    public PairedDevice? Authenticate(string address, Introduction them)
     {
-        if (id.Length is < 8 or > 64 || !id.All(char.IsAsciiLetterOrDigit)) return null;
-        if (deviceNonce.Length != 32 || !deviceNonce.All(char.IsAsciiHexDigitLower)) return null;
+        var (id, name, nonce, deviceNonce, proof, pairing, _) = them;
+        if (!IsWellFormed(them)) return null;
         PairedDevice? added = null;
         var device = store.Update(settings =>
         {
@@ -75,7 +66,7 @@ public sealed class Pairing(Store store)
             known.LastSeen = DateTime.UtcNow;
             return known;
         });
-        if (device is null) Failed(address);
+        if (device is null) _attempts.Failed(address);
         if (added is not null) NewDevice?.Invoke(added);
         if (device is not null) DevicesChanged?.Invoke();
         return device;

@@ -19,7 +19,8 @@ const nameOf = character => ({ ' ': 'Space', '+': 'Plus', ',': 'Comma' })[charac
 export function createTyper({ make, send, feedback, tapping }) {
   let root = null, close = () => {};
 
-  function open(b, trackpad) {
+  /** Options: secret hides the text from the start, keys replaces keys by others, focus: false leaves the phone's keyboard closed, close is called instead of closing. */
+  function open(b, trackpad, { secret: hidden = false, keys: other = {}, focus = true, close: leave } = {}) {
     close();
     root = make('section');
     root.id = 'typer';
@@ -28,7 +29,7 @@ export function createTyper({ make, send, feedback, tapping }) {
     let was = padding;
 
     const box = make('input');
-    Object.assign(box, { type: 'text', autocomplete: 'off', spellcheck: false, enterKeyHint: 'enter' });
+    Object.assign(box, { type: hidden ? 'password' : 'text', autocomplete: 'off', spellcheck: false, enterKeyHint: 'enter' });
     box.setAttribute('autocorrect', 'off');
     box.setAttribute('autocapitalize', 'off');
     box.setAttribute('aria-label', 'Type here');
@@ -74,7 +75,7 @@ export function createTyper({ make, send, feedback, tapping }) {
     const icon = name => iconElement(name);
 
     const head = make('header'), to = make('span', 't-to'), into = make('b');
-    to.append(make('small', '', 'Typing in'), into);
+    to.append(make('small'), into);
     const secret = button('tool', 'Hide what I type', () => {
       const hide = box.type !== 'password';
       box.type = hide ? 'password' : 'text';
@@ -82,13 +83,13 @@ export function createTyper({ make, send, feedback, tapping }) {
       reset();
       box.focus();
     }, icon('eye-off'));
-    secret.setAttribute('aria-pressed', false);
+    secret.setAttribute('aria-pressed', hidden);
     // On the click, because after the lift of the finger the same tap would still reach the button below it.
     const shut = make('button', 'tool');
     shut.type = 'button';
     shut.setAttribute('aria-label', 'Close');
     shut.append(icon('x'));
-    shut.onclick = () => { feedback(); close(); };
+    shut.onclick = () => { feedback(); (leave ?? close)(); };
     head.append(to, secret, shut);
 
     const hold = name => {
@@ -102,7 +103,7 @@ export function createTyper({ make, send, feedback, tapping }) {
     const press = (keys, face, repeats) => button('t-key', keys, () => key(keys), face, repeats);
     const keys = make('div', 't-keys');
     keys.append(
-      press('Esc'), press('Tab'), press('Win'), press('Home'), press('Up', icon('arrow-up'), true), press('End'), press('Delete', 'Del', true),
+      press('Esc'), press('Tab'), other.Win === 'CapsLock' ? press('CapsLock', 'Caps') : press('Win'), press('Home'), press('Up', icon('arrow-up'), true), press('End'), press('Delete', 'Del', true),
       hold('Ctrl'), hold('Alt'), hold('Shift'), press('Left', icon('arrow-left'), true), press('Down', icon('arrow-down'), true), press('Right', icon('arrow-right'), true), press('Enter', icon('corner-down-left')));
 
     const field = make('form', 't-box blank');
@@ -150,14 +151,18 @@ export function createTyper({ make, send, feedback, tapping }) {
     };
     document.body.append(root);
     reset();
-    show(name);
+    show(name, words);
     if (b.first) send({ t: 'tap', id: b.id });
-    box.focus(); // inside the tap, or phones do not open their keyboard
+    if (focus) box.focus(); // inside the tap, or phones do not open their keyboard
   }
 
-  let name = '';
+  let name = '', words = 'Typing in';
   /** The program that gets the text. */
-  const show = program => { name = program; const at = root?.querySelector('.t-to b'); if (at) at.textContent = program || 'your PC'; };
+  const show = (program, note = 'Typing in') => {
+    [name, words] = [program, note];
+    const to = root?.querySelector('.t-to');
+    if (to) { to.firstChild.textContent = note; to.lastChild.textContent = program || 'your PC'; }
+  };
 
   return { open, show, close: () => close(), get isOpen() { return !!root; } };
 }

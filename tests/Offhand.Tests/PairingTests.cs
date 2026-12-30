@@ -10,13 +10,13 @@ public class PairingTests
     static bool Join(Pairing pairing, string code, string id = Phone, string address = Address)
     {
         var (nonce, mine) = (Pairing.NewNonce(), Pairing.NewNonce());
-        return pairing.Authenticate(address, id, "Phone", nonce, mine, Pairing.Proof(Pairing.DeviceKey(code, id), nonce, mine, id), true) is not null;
+        return pairing.Authenticate(address, new Introduction(id, "Phone", nonce, mine, Pairing.Proof(Pairing.DeviceKey(code, id), nonce, mine, id), true)) is not null;
     }
 
     static bool Return(Pairing pairing, string code, string id = Phone)
     {
         var (nonce, mine) = (Pairing.NewNonce(), Pairing.NewNonce());
-        return pairing.Authenticate(Address, id, "Phone", nonce, mine, Pairing.Proof(Pairing.DeviceKey(code, id), nonce, mine, id), false) is not null;
+        return pairing.Authenticate(Address, new Introduction(id, "Phone", nonce, mine, Pairing.Proof(Pairing.DeviceKey(code, id), nonce, mine, id), false)) is not null;
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public class PairingTests
         var pairing = new Pairing(t.Store);
         var mine = Pairing.NewNonce();
         var recorded = Pairing.Proof(Pairing.DeviceKey(t.Store.Settings.PairCode, Phone), Pairing.NewNonce(), mine, Phone);
-        Assert.Null(pairing.Authenticate(Address, Phone, "Phone", Pairing.NewNonce(), mine, recorded, true));
+        Assert.Null(pairing.Authenticate(Address, new Introduction(Phone, "Phone", Pairing.NewNonce(), mine, recorded, true)));
     }
 
     [Fact]
@@ -90,5 +90,14 @@ public class PairingTests
         Join(pairing, t.Store.Settings.PairCode);
         Join(pairing, t.Store.Settings.PairCode, "secondphone1");
         Assert.Equal(["Phone", "Phone 2"], t.Store.Settings.Devices.Select(d => d.Name));
+    }
+
+    [Fact]
+    public void ThePageKnowsWhichVersionItIsFrom()
+    {
+        var page = System.Text.Encoding.UTF8.GetString(Assets.Web("index.html")!.Value.Data);
+        Assert.Matches("^[0-9a-f]{12}$", Assets.PageBuild);
+        Assert.Contains($"data-build=\"{Assets.PageBuild}\"", page);
+        Assert.DoesNotContain("{build}", page);
     }
 }
