@@ -34,7 +34,7 @@ const SizeField = ({ button, resize }) => html`<${Field} label="Size"><${Select}
   options=${sizes.map(([w, h]) => [`${w}x${h}`, w * h === 1 ? 'One slot' : h === 1 ? `${w} slots wide` : w === 1 ? `${h} slots high` : `${w} wide, ${h} high`])}
   onChange=${v => resize(...v.split('x').map(Number))} /><//>`;
 
-const kindNames = { slider: 'slider', stepper: 'stepper', picker: 'picker', color: 'colour picker', pad: 'trackpad' };
+const kindNames = { slider: 'slider', stepper: 'stepper', picker: 'picker', color: 'colour picker', pad: 'trackpad', type: 'keyboard' };
 
 /** Sliders, steppers, pickers, colours and the trackpad. */
 function KindInspector({ button: b, change, resize, remove, ...context }) {
@@ -55,14 +55,21 @@ function KindInspector({ button: b, change, resize, remove, ...context }) {
       </section>`}
       ${b.kind === 'picker' && html`<section class="part">
         <div class="part-head"><h3>Choices</h3></div>
+        <${Field} label="Choose from"><${Select} value=${b.source ?? ''} options=${[['', 'My own list'], ['output', 'Speakers and headphones'], ['input', 'Microphones'], ['display', 'Monitors and TVs']]} onChange=${v => change(x => { x.source = v || undefined; })} /><//>
         <div class="field"><span>Shown as</span><${Segment} label="Shown as" value=${b.view ?? 'list'} options=${[['list', 'List that opens'], ['row', 'Side by side']]} onChange=${v => change(x => { x.view = v === 'row' ? 'row' : undefined; })} /></div>
-        <${OptionList} options=${b.options ?? []} context=${context} change=${f => change(x => { x.options ??= []; f(x.options); })} />
+        ${!b.source && html`<${OptionList} options=${b.options ?? []} context=${context} change=${f => change(x => { x.options ??= []; f(x.options); })} />`}
+        ${b.source === 'display' && html`<p class="tip">Changes which monitor or TV is used. If a picture does not come back, choose another one on your device.</p>`}
+        ${b.source === 'output' && html`<p class="tip">With a picker for the screen too, each screen remembers the sound you chose there.</p>`}
       </section>`}
       ${b.kind === 'color' && html`<section class="part">
         <div class="part-head"><h3>With the colour</h3></div>
         <${ActionEditor} action=${b.press} context=${context} step only=${['text', 'command', 'open']} onChange=${v => change(x => { x.press = v; })} />
         <p class="tip"><code>{value}</code> becomes the colour, for example #FF8F4A. You can also use <code>{hex}</code> without the #, and <code>{r}</code>, <code>{g}</code> and <code>{b}</code> from 0 to 255.</p>
       </section>`}
+      ${b.kind === 'type' && html`
+        <p class="tip">Tap it to type on this PC with the keyboard of your phone or tablet. If the screen also has a trackpad, you can use both together.</p>
+        <${Optional} title="Shortcut first" note="For example Ctrl+L, to type a web address" on=${b.press} add=${() => change(x => { x.press = clone(starterActions.keys); })} remove=${() => change(x => { delete x.press; })}>
+          <${ActionEditor} action=${b.press} context=${context} step only=${['keys', 'open', 'focusApp', 'system', 'macro']} onChange=${v => change(x => { x.press = v; })} /><//>`}
       ${b.kind === 'pad' && html`<section class="part">
         ${speed('How far the pointer goes')}
         <p class="tip">Move one finger to move the pointer. Tap to click, tap with two fingers to right-click, and move two fingers to scroll. To drag, tap, then touch again and move.</p>
@@ -107,7 +114,8 @@ export function ButtonInspector(props) {
       <section class="part">
         <div class="part-head"><h3>${button.widget ? 'When tapped' : 'Tap'}</h3>${button.press && html`<${TryButton} action=${button.press} />`}</div>
         ${button.widget === 'stopwatch' ? html`<p class="tip">Tap to start and stop. Hold to reset.</p>` : html`<${ActionEditor} action=${button.press} context=${context} onChange=${v => change(b => { b.press = v; })} />`}
-        ${button.press && !button.hold && button.press.mode !== 'hold' && !['macro', 'toggle', 'nav'].includes(button.press.type) && html`<${Switch} label="Repeat while held" checked=${!!button.repeat} onChange=${v => change(b => { b.repeat = v || undefined; })} />`}
+        ${button.press && !button.hold && button.press.mode !== 'hold' && !['macro', 'toggle', 'nav'].includes(button.press.type) && html`<${Switch} label="Repeat while held" checked=${!!button.repeat} onChange=${v => change(b => { b.repeat = v || undefined; if (v) delete b.confirm; })} />`}
+        ${button.press && !button.widget && button.press.mode !== 'hold' && html`<${Switch} label="Ask first" note="Needs a second tap" checked=${!!button.confirm} onChange=${v => change(b => { b.confirm = v || undefined; if (v) delete b.repeat; })} />`}
       </section>
       ${!button.widget && html`
         <${Optional} title="Hold" note="A second action when the button is held" on=${button.hold} add=${() => change(b => { b.hold = clone(starterActions.keys); delete b.repeat; })} remove=${() => change(b => { delete b.hold; })}>
@@ -218,6 +226,7 @@ export function ScreenInspector({ screen, devices, edit, setDialog, duplicateScr
         <button type="button" class="soft" onClick=${addProgram}><${Icon} name="plus" />Add a program</button>
         ${screen.apps.length > 0 && html`<${Field} label="Only when the window title contains" note='Optional. "YouTube" makes a screen just for that site.'><${TextBox} value=${screen.titleContains} onChange=${v => edit(s => { s.titleContains = v || undefined; })} /><//>`}
         <${Switch} label="Use when no other screen fits" checked=${screen.isDefault} onChange=${v => edit(s => { s.isDefault = v; })} />
+        <${Switch} label="Button at the top of devices" note="One tap opens it, whatever program is in front" checked=${!!screen.quick} onChange=${v => edit(s => { s.quick = v || undefined; })} />
         <${Switch} label="In use" note="Turn off to keep the screen without showing it" checked=${screen.enabled} onChange=${v => edit(s => { s.enabled = v; })} />
       </section>
       ${devices.length > 0 && html`<section class="part">

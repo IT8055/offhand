@@ -32,6 +32,11 @@ public sealed class DeckScreen
     public bool IsDefault { get; set; }
 
     public bool Enabled { get; set; } = true;
+
+    /// <summary>Has a button of its own at the top of every device. Opened that way, it stays when another program gets focus.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Quick { get; set; }
+
     public List<ButtonPage> Pages { get; set; } = [];
     public List<DialPage> DialPages { get; set; } = [];
 
@@ -197,7 +202,10 @@ public sealed class DeckButton
 {
     public string Id { get; set; } = Ids.New();
 
-    /// <summary>Nothing for a button, or "slider", "stepper", "picker", "color" or "pad" (a trackpad).</summary>
+    /// <summary>
+    /// Nothing for a button, or "slider", "stepper", "picker", "color", "pad" (a trackpad) or "type" (a keyboard:
+    /// what is typed on the device is typed on the PC).
+    /// </summary>
     public string? Kind { get; set; }
 
     /// <summary>Slots it takes next to each other and on top of each other. Nothing means one.</summary>
@@ -211,6 +219,9 @@ public sealed class DeckButton
 
     /// <summary>How far a slider or trackpad goes for the same movement of the finger. 1 is normal.</summary>
     public double? Speed { get; set; }
+
+    /// <summary>A picker the PC fills: "output" and "input" for sound, or "display" for the screens.</summary>
+    public string? Source { get; set; }
 
     /// <summary>The choices of a picker.</summary>
     public List<PickOption>? Options { get; set; }
@@ -232,15 +243,21 @@ public sealed class DeckButton
     public ActionDef? Hold { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Repeat { get; set; }
+
+    /// <summary>Asks for a second tap first.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Confirm { get; set; }
     public FnLayer? Fn { get; set; }
 
     public void Normalize()
     {
-        if (Kind is not ("slider" or "stepper" or "picker" or "color" or "pad")) Kind = null;
+        if (Kind is not ("slider" or "stepper" or "picker" or "color" or "pad" or "type")) Kind = null;
         Wide = Size(Wide);
         Tall = Size(Tall);
         if (Speed is { } speed) Speed = double.IsFinite(speed) ? Math.Clamp(speed, 0.1, 10) : null;
-        if (Kind != "picker") { Options = null; View = null; return; }
+        if (Kind != "picker") { Options = null; View = null; Source = null; return; }
+        if (Source is not ("output" or "input" or "display")) Source = null;
+        if (Source is not null) { Options = null; return; }
         Options = (Options ?? []).Where(o => o is not null).Take(40).ToList();
         var seen = new HashSet<string>();
         foreach (var option in Options)

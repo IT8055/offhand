@@ -201,6 +201,26 @@ public sealed class ActionRunner(ForegroundTracker tracker, InputInjector input,
         await RunAsync(picker.Press?.Filled(("value", "#" + hex), ("hex", hex), ("r", Part(0)), ("g", Part(2)), ("b", Part(4))), client, picker.Id);
     }
 
+    // The keyboard control types what is typed on the device, wherever the PC would type it.
+
+    /// <summary>One change to the text: takes back characters from the end, then types new ones.</summary>
+    public void Edit(int back, string text, IDeckClient? client)
+    {
+        text = string.Concat(text.Where(c => !char.IsControl(c)));
+        if (back <= 0 && text.Length == 0 || !Target(client)) return;
+        input.Backspace(Math.Min(back, MaxEdit));
+        input.Type(text.Length > MaxEdit ? text[..MaxEdit] : text);
+    }
+
+    const int MaxEdit = 2000;
+
+    /// <summary>One key press from the keyboard control, such as "Left" or "Ctrl+C".</summary>
+    public void Key(string keys, IDeckClient? client)
+    {
+        if (keys.Length > 40 || !KeyChord.TryParse(keys, out var chords, out _) || chords.Count != 1 || !Target(client)) return;
+        input.Tap(chords);
+    }
+
     // The trackpad works like a mouse, so it acts on whatever is under the pointer and leaves the focus alone.
 
     public void MovePointer(double x, double y, string controlId) =>
@@ -354,8 +374,9 @@ public sealed class ActionRunner(ForegroundTracker tracker, InputInjector input,
         switch (action.Op)
         {
             case "lock": Native.LockWorkStation(); return;
-            case "sleep": _ = onUiThread(() => Application.SetSuspendState(PowerState.Suspend, false, false)); return;
-            case "displayOff": Native.PostMessageW(0xFFFF, Native.WM_SYSCOMMAND, 0xF170, 2); return;
+            // On a thread of its own, because Windows only returns when the PC is awake again. The pause lets the finger lift.
+            case "sleep": new Thread(() => { Thread.Sleep(300); Native.Sleep(); }) { IsBackground = true }.Start(); return;
+            case "displayOff": Native.ScreensOff(); return;
             case "minimize": WindowList.Minimize(window); return;
             case "maximize": WindowList.ToggleMaximize(window); return;
             case "close": WindowList.Close(window); return;

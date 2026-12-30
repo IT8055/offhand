@@ -61,7 +61,12 @@ public sealed class WebHost(AppServices services) : IAsyncDisposable
             headers["Referrer-Policy"] = "no-referrer";
             headers.XFrameOptions = "DENY";
             headers.ContentSecurityPolicy = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; base-uri 'none'; form-action 'none'";
-            await next();
+            try { await next(); }
+            catch (Exception e) when (!context.RequestAborted.IsCancellationRequested)
+            {
+                Log.Write($"{context.Request.Method} {context.Request.Path}: {e}"); // without the query, which can hold the key
+                throw;
+            }
         });
         app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(10), KeepAliveTimeout = TimeSpan.FromSeconds(12) });
 

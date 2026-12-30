@@ -326,7 +326,7 @@ function App() {
           <header class="top">
             <button class="screen-title" title="Screen settings" onClick=${() => { setPicked(null); setTab('selected'); }}>
               <${Icon} name=${screen.icon ?? 'layout-grid'} />
-              <span><b>${screen.name}</b><small>${screen.isDefault ? 'When no other screen fits' : screen.apps.length ? screen.apps.map(a => a.replace(/\.exe$/, '')).join(', ') : 'Not assigned to a program'}</small></span>
+              <span><b>${screen.name}</b><small>${screen.isDefault ? 'When no other screen fits' : screen.apps.length ? screen.apps.map(a => a.replace(/\.exe$/, '')).join(', ') : screen.quick ? 'Opens from the top of your devices' : 'Not assigned to a program'}</small></span>
             </button>
             <div class="seg" role="group" aria-label="Preview">
               ${[['tall', 'smartphone', 'Phone'], ['flat', 'rectangle-horizontal', 'Sideways'], ['wall', 'monitor', 'Monitor']].map(([v, icon, label]) => html`
@@ -345,7 +345,7 @@ function App() {
         ${screen && html`
           <div class="side-tabs" role="tablist">
             <button role="tab" aria-selected=${tab === 'actions'} onClick=${() => setTab('actions')}>Actions</button>
-            <button role="tab" aria-selected=${tab === 'selected'} onClick=${() => setTab('selected')}>${current ? (picked.kind === 'dial' ? 'Dial' : { slider: 'Slider', stepper: 'Stepper', picker: 'Picker', color: 'Colour', pad: 'Trackpad' }[current.kind] ?? 'Button') : picked?.kind === 'page' || picked?.kind === 'dialPage' ? 'Page' : 'Screen'}</button>
+            <button role="tab" aria-selected=${tab === 'selected'} onClick=${() => setTab('selected')}>${current ? (picked.kind === 'dial' ? 'Dial' : { slider: 'Slider', stepper: 'Stepper', picker: 'Picker', color: 'Colour', pad: 'Trackpad', type: 'Keyboard' }[current.kind] ?? 'Button') : picked?.kind === 'page' || picked?.kind === 'dialPage' ? 'Page' : 'Screen'}</button>
           </div>
           <div class="side-body" key=${tab + selectedId}>
             ${tab === 'actions' ? html`<${Library} ...${{ ...context, wanted: picked?.kind === 'dial' ? 'dial' : picked?.kind === 'button' ? 'button' : null, place }} />`

@@ -101,7 +101,7 @@ public sealed class Store
             if (!_screens.Remove(id)) return false;
             Directory.CreateDirectory(DeletedDir);
             var path = PathOf(id);
-            if (File.Exists(path)) File.Move(path, Path.Combine(DeletedDir, Path.GetFileName(path)), true);
+            if (File.Exists(path)) Patiently.Do(() => File.Move(path, Path.Combine(DeletedDir, Path.GetFileName(path)), true));
             Settings.ScreenOrder.Remove(id);
             Reindex();
         }
@@ -161,7 +161,7 @@ public sealed class Store
     {
         try
         {
-            return File.Exists(path) ? JsonSerializer.Deserialize<T>(File.ReadAllText(path), Json.Options) : null;
+            return File.Exists(path) ? JsonSerializer.Deserialize<T>(Patiently.Do(() => File.ReadAllText(path)), Json.Options) : null;
         }
         catch (Exception e) when (e is JsonException or IOException)
         {
@@ -174,9 +174,28 @@ public sealed class Store
 
     static void WriteJson<T>(string path, T value)
     {
+        var json = JsonSerializer.Serialize(value, Json.Indented);
         var temp = path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(value, Json.Indented));
-        File.Move(temp, path, true);
+        Patiently.Do(() => File.WriteAllText(temp, json));
+        Patiently.Do(() => File.Move(temp, path, true));
+    }
+}
+
+/// <summary>
+/// Tries a file operation again for about a second. A virus scanner or a sync program often opens a file right
+/// after it was written, and Windows refuses to replace it until they are done.
+/// </summary>
+static class Patiently
+{
+    public static void Do(Action work) => Do(() => { work(); return true; });
+
+    public static T Do<T>(Func<T> work)
+    {
+        for (var wait = 10; ; wait *= 2)
+        {
+            try { return work(); }
+            catch (Exception e) when (wait < 1000 && (e is IOException or UnauthorizedAccessException)) { Thread.Sleep(wait); }
+        }
     }
 }
 
@@ -194,7 +213,13 @@ public sealed class ImageStore(string dir)
         Directory.CreateDirectory(dir);
         var id = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(data))[..32] + "." + type;
         var path = Path.Combine(dir, id);
-        if (!File.Exists(path)) File.WriteAllBytes(path, data);
+        if (!File.Exists(path))
+        {
+            // Under its own name first, so that nobody reads half a picture.
+            var temp = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".tmp");
+            File.WriteAllBytes(temp, data);
+            Patiently.Do(() => File.Move(temp, path, true));
+        }
         return "img:" + id;
     }
 
@@ -202,7 +227,7 @@ public sealed class ImageStore(string dir)
     {
         if (!id.All(c => char.IsAsciiLetterOrDigit(c) || c == '.') || id.Contains("..")) return null;
         var path = Path.Combine(dir, id);
-        return File.Exists(path) ? File.ReadAllBytes(path) : null;
+        return File.Exists(path) ? Patiently.Do(() => File.ReadAllBytes(path)) : null;
     }
 
     public static string ContentType(string id) => Path.GetExtension(id) switch

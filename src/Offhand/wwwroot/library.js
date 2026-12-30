@@ -7,10 +7,11 @@ export function Library({ screen, screens, templates, wanted, place }) {
   const [chosen, setChosen] = useState(null);
   const [query, setQuery] = useState('');
   const kind = chosen ?? wanted ?? 'button';
+  // Sliders and the rest have a group of their own, so the sets only add their buttons.
   const mine = templates.filter(t => !t.isDefault && t.apps.some(a => screen.apps.includes(a)));
 
   const groups = useMemo(() => {
-    const own = t => ({ name: t.name, items: kind === 'button' ? t.buttons : t.dials });
+    const own = t => ({ name: t.name, items: kind === 'button' ? t.buttons.filter(b => !b.kind) : t.dials });
     const general = kind === 'button' ? buttonGroups : dialGroups;
     const others = templates.filter(t => !t.isDefault && !mine.includes(t)).map(t => ({ ...own(t), folded: true }));
     return [general[0], ...mine.map(own), ...general.slice(1), ...others].filter(g => g.items.length);

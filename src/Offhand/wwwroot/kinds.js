@@ -1,10 +1,11 @@
-// The controls that are more than a button: slider, stepper, picker, colour picker and trackpad.
+// The controls that are more than a button: slider, stepper, picker, colour picker, trackpad and keyboard.
 // Each one only says what happened to it. What that does is decided on the PC.
 import { hexToHsv, hsvToHex, iconElement, readableOn, swatches } from '/controls.js';
+import { createTyper } from '/typer.js';
 
 const limit = (v, low, high) => Math.min(high, Math.max(low, v));
 
-export function createKinds({ make, send, feedback, register, values, store, sheet, turn }) {
+export function createKinds({ make, send, feedback, register, values, store, sheet, turn, toast, padOf, pointerSpeed }) {
   // Movement goes out once per frame, however many events the finger makes.
   const moves = new Map();
   function queueMove(type, id, x, y) {
@@ -172,23 +173,35 @@ export function createKinds({ make, send, feedback, register, values, store, she
     return parts;
   };
 
+  /** What there is to choose from. With a source it comes from the PC, together with the choice in use. */
+  const optionsOf = b => (b.source ? values.get(b.id)?.items : b.options) ?? [];
+  const nothing = b => b.source ? 'Nothing found on your PC' : 'No choices yet';
+
   function picker(b) {
-    const options = b.options ?? [];
-    const choose = o => send({ t: 'pick', id: b.id, o: o.id });
+    const choose = o => {
+      send({ t: 'pick', id: b.id, o: o.id });
+      if (b.source && o.id !== values.get(b.id)?.pick) toast(`Changing to ${o.label}`); // this can take a moment
+    };
     if (b.view === 'row') {
       const el = frame(b, 'picker k-row'), body = make('div', 'k-in');
-      const parts = options.map(o => {
-        const part = make('button', 'k-part');
-        if (o.color) part.style.setProperty('--c', o.color);
-        part.append(...face(o));
-        tapping(part, () => choose(o));
-        return part;
-      });
-      if (!parts.length) body.append(make('span', 'lbl', 'No choices yet'));
-      body.append(...parts);
       if (b.label) el.append(make('span', 'k-title', b.label));
       el.append(body);
-      register(b.id, { update() { const now = values.get(b.id)?.pick; parts.forEach((p, i) => p.setAttribute('aria-pressed', options[i].id === now)); } });
+      let drawn = null, parts = [];
+      register(b.id, { update() {
+        const options = optionsOf(b), all = JSON.stringify(options), now = values.get(b.id)?.pick;
+        if (all !== drawn) {
+          drawn = all;
+          parts = options.map(o => {
+            const part = make('button', 'k-part');
+            if (o.color) part.style.setProperty('--c', o.color);
+            part.append(...face(o));
+            tapping(part, () => choose(o));
+            return part;
+          });
+          body.replaceChildren(...(parts.length ? parts : [make('span', 'lbl', nothing(b))]));
+        }
+        parts.forEach((p, i) => p.setAttribute('aria-pressed', options[i].id === now));
+      } });
       return el;
     }
     const el = make('button', 'tile kind k-picker k-list');
@@ -197,24 +210,25 @@ export function createKinds({ make, send, feedback, register, values, store, she
     el.append(chosen, make('span', 'k-title', b.label ?? ''), Object.assign(iconElement('chevrons-up-down'), { className: 'ico into' }));
     el.setAttribute('aria-haspopup', 'dialog');
     register(b.id, { update() {
-      const now = options.find(o => o.id === values.get(b.id)?.pick);
+      const now = optionsOf(b).find(o => o.id === values.get(b.id)?.pick);
       el.style.setProperty('--c', now?.color ?? b.color ?? 'var(--screen)');
       const icon = iconElement(now?.icon ?? b.icon);
       chosen.replaceChildren(...(icon ? [icon] : []), make('span', 'lbl', now ? now.label ?? 'No name' : 'Choose'));
     } });
     el.onclick = () => {
       feedback();
-      const list = make('div', 'choices');
+      const list = make('div', 'choices'), options = optionsOf(b);
       const now = values.get(b.id)?.pick;
       for (const o of options) {
         const choice = make('button', 'choice');
         if (o.color) choice.style.setProperty('--c', o.color);
         choice.append(...face(o));
+        if (o.detail) choice.lastChild.append(make('small', '', o.detail));
         choice.setAttribute('aria-pressed', o.id === now);
         choice.onclick = () => { feedback(); choose(o); sheet.close(); };
         list.append(choice);
       }
-      openSheet(b.label ?? 'Choose', options.length ? list : make('p', 'nothing', 'This picker has no choices yet. Add them in Offhand on your PC.'));
+      openSheet(b.label ?? 'Choose', options.length ? list : make('p', 'nothing', b.source ? nothing(b) : 'This picker has no choices yet. Add them in Offhand on your PC.'));
     };
     return el;
   }
@@ -346,7 +360,7 @@ export function createKinds({ make, send, feedback, register, values, store, she
       if (most > 1) return; // a finger that stays behind after scrolling does not move the pointer
       if (wantGrab) { wantGrab = false; grabbed = true; el.classList.add('grab'); feedback(14); send({ t: 'down', id: b.id }); }
       // Quick movements go further, so the whole screen is within reach.
-      const speed = 1.3 + Math.min(2.2, Math.hypot(dx, dy) / 9);
+      const speed = (1.3 + Math.min(2.2, Math.hypot(dx, dy) / 9)) * pointerSpeed();
       queueMove('move', b.id, dx * speed, dy * speed);
     });
     const end = e => {
@@ -369,10 +383,30 @@ export function createKinds({ make, send, feedback, register, values, store, she
     return el;
   }
 
-  const draw = { slider, stepper, picker, color, pad };
+  // Keyboard
+
+  const typer = createTyper({ make, send, feedback, tapping });
+
+  function type(b) {
+    const el = make('button', 'tile kind k-type');
+    if (b.color) el.style.setProperty('--c', b.color);
+    el.append(iconElement(b.icon ?? 'keyboard'), make('span', 'lbl', b.label ?? 'Keyboard'));
+    // "click" and not the lift of the finger: phones only open their keyboard for a click.
+    el.onclick = () => {
+      feedback();
+      if (location.hostname === 'localhost') return toast('This is for phones and tablets. On this PC, use its own keyboard.');
+      const trackpad = padOf();
+      typer.open(b, trackpad && pad({ ...trackpad, label: undefined, icon: undefined }));
+    };
+    el.addEventListener('contextmenu', e => e.preventDefault());
+    return el;
+  }
+
+  const draw = { slider, stepper, picker, color, pad, type };
   return {
     draw: b => draw[b.kind]?.(b) ?? make('div', 'tile empty'),
     /** Closes a list or colours that belong to a screen that is no longer shown. */
     close() { if (sheet.open && sheet.dataset.control) sheet.close(); },
+    typer,
   };
 }

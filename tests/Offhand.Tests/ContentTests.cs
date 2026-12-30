@@ -26,7 +26,7 @@ public class ContentTests
         var template = Templates.Get(id)!;
         var screen = Templates.Expand(template);
         Assert.NotEmpty(screen.Pages);
-        Assert.True(template.IsDefault || template.Apps.Count > 0);
+        Assert.True(template.IsDefault || template.Apps.Count > 0 || !string.IsNullOrEmpty(template.Hint)); // without a program it needs a line that says what it is for
         foreach (var action in screen.AllActions().Where(a => a.Type == "keys"))
             Assert.True(KeyChord.TryParse(action.Keys, out _, out var error), $"{id}: {action.Keys}: {error}");
         var icons = screen.Pages.SelectMany(p => p.Buttons).OfType<DeckButton>().Select(b => b.Icon)

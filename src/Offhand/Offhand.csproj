@@ -11,7 +11,7 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>Offhand</RootNamespace>
     <AssemblyName>Offhand</AssemblyName>
-    <Version>1.1.1</Version>
+    <Version>1.2.0</Version>
     <Product>Offhand</Product>
     <Authors>Gary Walker-Jones</Authors>
     <Copyright>Gary Walker-Jones, https://walker-jones.eu</Copyright>

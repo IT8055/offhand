@@ -26,6 +26,7 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
     DeckScreen? _screen;
     string? _visiting;
     string? _visitingFrom;
+    bool _visitStays;
     readonly HashSet<string> _sentIcons = [];
     SecureChannel? _channel;
     string _sentFocus = "";
@@ -82,17 +83,22 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
         lock (_gate)
         {
             var app = hub.Tracker.Current;
-            if (_visiting is not null && _visitingFrom != app.Exe) _visiting = null; // another program got focus
+            // A visit ends when another program gets focus, but not on a screen with a button of its own: with a
+            // trackpad on it, the next click would take the trackpad away.
+            if (_visiting is not null && !_visitStays && _visitingFrom != app.Exe) _visiting = null;
+            var visited = hub.Store.Get(_visiting);
+            if (visited is null) _visiting = null;
             var pinned = hub.FixedScreen(DeviceId);
-            var screen = hub.Store.Get(_visiting) ?? hub.Store.Get(pinned) ?? hub.ScreenFor(DeviceId);
+            var screen = visited ?? hub.Store.Get(pinned) ?? hub.ScreenFor(DeviceId);
 
-            var screens = JsonSerializer.Serialize(hub.Store.Screens.Where(s => s.Enabled).Select(s => new { s.Id, s.Name, s.Icon, s.Color }), Json.Options);
+            var screens = JsonSerializer.Serialize(hub.Store.Screens.Where(s => s.Enabled)
+                .Select(s => new { s.Id, s.Name, s.Icon, s.Color, Quick = s.Quick ? true : (bool?)null }), Json.Options);
             if (screens != _sentScreens)
             {
                 _sentScreens = screens;
                 Post(new { T = "screens", Items = JsonSerializer.Deserialize<JsonElement>(screens) });
             }
-            var focus = new { T = "focus", Name = app.Path is null ? null : Win.AppCatalog.FriendlyName(app.Path), app.Title, Icon = hub.Catalog.IconOf(app.Path), Pinned = pinned };
+            var focus = new { T = "focus", Name = app.Path is null ? null : Win.AppCatalog.FriendlyName(app.Path), app.Title, Icon = hub.Catalog.IconOf(app.Path), Pinned = pinned, Quick = _visitStays ? _visiting : null };
             var focusText = JsonSerializer.Serialize(focus, Json.Options);
             if (focusText != _sentFocus) { _sentFocus = focusText; Post(focus); }
 
@@ -119,8 +125,12 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
         switch (op)
         {
             case "screen":
-                _visiting = target;
-                _visitingFrom = hub.Tracker.Current.Exe;
+                lock (_gate)
+                {
+                    _visiting = target;
+                    _visitingFrom = hub.Tracker.Current.Exe;
+                    _visitStays = hub.Store.Get(target)?.Quick == true;
+                }
                 Sync();
                 break;
             case "follow":
@@ -202,6 +212,7 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
                     { Kind: "slider" or "stepper", Turn: { Type: "volume" or "brightness" } level } => LevelValue(LevelOf(level)),
                     { Kind: "slider" or "stepper", Turn: { Type: "value" } own } when hub.Runner.ValueOf(own, b.Id) is var now =>
                         new { V = Math.Round(ValueRange.Of(own).Fraction(now), 4), S = ValueRange.Text(now) + own.Unit },
+                    { Kind: "picker", Source: { } source } => hub.Choices.Of(source),
                     { Kind: "picker" or "color" } => new { Pick = hub.Runner.PickOf(b.Id) },
                     _ => null,
                 };
@@ -258,12 +269,20 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
                     _visiting = null;
                     hub.Pairing.Configure(DeviceId, null, id);
                     break;
+                case "visit": // the buttons at the top, for screens that have one
+                    if (hub.Store.Get(id) is { Quick: true, Enabled: true }) Navigate("screen", id);
+                    else { _visiting = null; Sync(); }
+                    break;
                 case "tap" or "long" or "down" or "up" or "turn" or "set" or "push":
                     var delta = Number(message, "d") is var d && double.IsFinite(d) ? (int)Math.Clamp(d, -60, 60) : 0;
                     await _commands.Writer.WriteAsync(new Command(type, id, delta, Number(message, "v"), Flag(message, "fn")), cancel);
                     break;
-                case "pick" or "color" or "click":
+                case "pick" or "color" or "click" or "key":
                     await _commands.Writer.WriteAsync(new Command(type, id, 0, 0, false, Text(message, "o")), cancel);
+                    break;
+                case "type":
+                    var back = Number(message, "back") is var n && double.IsFinite(n) ? (int)Math.Clamp(n, 0, 5000) : 0;
+                    await _commands.Writer.WriteAsync(new Command(type, id, back, 0, false, Text(message, "text")), cancel);
                     break;
                 case "move" or "wheel":
                     await _commands.Writer.WriteAsync(new Command(type, id, 0, 0, false, "", Distance(message, "x"), Distance(message, "y")), cancel);
@@ -355,14 +374,24 @@ public sealed partial class DeckSession(DeckHub hub, WebSocket socket, string ad
                 hub.Pressed(b.Id);
                 await hub.Runner.TurnAsync(turn, b.Kind == "slider" ? b.Speed ?? 1 : 1, c.Delta, this, b.Id);
                 break;
+            case ("picker", "pick") when b.Source is { } source: hub.Pressed(b.Id); _ = ChooseAsync(source, c.Choice); break;
             case ("picker", "pick"): hub.Pressed(b.Id); await hub.Runner.PickAsync(b, c.Choice, this); break;
             case ("color", "color"): hub.Pressed(b.Id); await hub.Runner.ColorAsync(b, c.Choice, this); break;
+            case ("type", "tap"): hub.Pressed(b.Id); await hub.Runner.RunAsync(b.Press, this, b.Id); break;
+            case ("type", "type"): hub.Runner.Edit(c.Delta, c.Choice, this); break;
+            case ("type", "key"): hub.Runner.Key(c.Choice, this); break;
             case ("pad", "move"): hub.Runner.MovePointer(c.X * (b.Speed ?? 1), c.Y * (b.Speed ?? 1), b.Id); break;
             case ("pad", "wheel"): hub.Runner.ScrollPointer(c.X, c.Y); break;
             case ("pad", "click"): hub.Pressed(b.Id); hub.Runner.ClickPointer(c.Choice == "right" ? "right" : "left"); break;
             case ("pad", "down") when _held.TryAdd(b.Id, new ActionDef { Type = "mouse", Op = "left" }): hub.Runner.GrabPointer(true); break;
             case ("pad", "up") when _held.Remove(b.Id, out var held): hub.Runner.Release(held); break;
         }
+    }
+
+    /// <summary>Changing the screen can take many seconds, so it does not hold up the other controls.</summary>
+    async Task ChooseAsync(string source, string choice)
+    {
+        if (await hub.Choices.UseAsync(source, choice) is { } problem) Toast(problem, true);
     }
 
     // Transport

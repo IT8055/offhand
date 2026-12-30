@@ -31,8 +31,9 @@ function KindTile({ button: b }) {
   switch (b.kind) {
     case 'slider': return html`<div class=${cls('tile kind k-slider', !own && !isLevel(b.turn) && 'k-free')} style=${style}><i class="k-fill"></i><div class="k-in"><${Head} of=${b} /><b>${sample}</b></div></div>`;
     case 'stepper': return html`<div class="tile kind k-stepper" style=${style}><div class="k-in"><span class="k-part"><${Icon} name="minus" /></span><div class="k-mid"><b>${sample}</b><${Head} of=${b} /></div><span class="k-part"><${Icon} name="plus" /></span></div></div>`;
+    case 'type': return html`<div class="tile kind k-type" style=${style}><${Icon} name=${b.icon ?? 'keyboard'} /><span class="lbl">${b.label ?? 'Keyboard'}</span></div>`;
     case 'picker': return b.view === 'row'
-      ? html`<div class="tile kind k-picker k-row" style=${style}>${b.label && html`<span class="k-title">${b.label}</span>`}<div class="k-in">${b.options?.length ? b.options.map((o, i) => html`<span class="k-part" key=${o.id} aria-pressed=${i === 0} style=${o.color && { '--c': o.color }}>${face(o)}</span>`) : html`<span class="lbl">No choices yet</span>`}</div></div>`
+      ? html`<div class="tile kind k-picker k-row" style=${style}>${b.label && html`<span class="k-title">${b.label}</span>`}<div class="k-in">${b.options?.length ? b.options.map((o, i) => html`<span class="k-part" key=${o.id} aria-pressed=${i === 0} style=${o.color && { '--c': o.color }}>${face(o)}</span>`) : html`<span class="lbl">${b.source ? 'Filled by your PC' : 'No choices yet'}</span>`}</div></div>`
       : html`<div class="tile kind k-picker k-list" style=${style}><span class="k-now">${b.icon && html`<${Icon} name=${b.icon} />`}<span class="lbl">Choose</span></span><span class="k-title">${b.label}</span><${Icon} name="chevrons-up-down" class="into" /></div>`;
     case 'color': return html`<div class="tile kind k-color" style=${style}><span class="k-well unset"></span><span class="lbl">${b.label ?? 'Colour'}</span></div>`;
     default: return html`<div class="tile kind k-pad" style=${style}><${Head} of=${b} /></div>`;

@@ -62,6 +62,32 @@ static class Native
     [DllImport("kernel32.dll")] public static extern bool CloseHandle(nint handle);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageNameW(nint process, uint flags, StringBuilder name, ref uint size);
     [DllImport("advapi32.dll", SetLastError = true)] static extern bool OpenProcessToken(nint process, uint access, out nint token);
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode)] static extern bool LookupPrivilegeValueW(string? system, string name, out long id);
+    [DllImport("advapi32.dll")] static extern bool AdjustTokenPrivileges(nint token, bool disableAll, ref TOKEN_PRIVILEGES wanted, int size, nint before, nint beforeSize);
+    [DllImport("powrprof.dll")] [return: MarshalAs(UnmanagedType.U1)]
+    static extern bool SetSuspendState([MarshalAs(UnmanagedType.U1)] bool hibernate, [MarshalAs(UnmanagedType.U1)] bool force, [MarshalAs(UnmanagedType.U1)] bool noWake);
+
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    struct TOKEN_PRIVILEGES { public uint Count; public long Id; public uint Attributes; }
+
+    /// <summary>
+    /// Puts the PC to sleep. Returns once it is awake again. A PC with Modern Standby refuses, and goes to sleep
+    /// when its screen goes off instead.
+    /// </summary>
+    public static void Sleep()
+    {
+        // Windows wants this right switched on first.
+        if (OpenProcessToken(System.Diagnostics.Process.GetCurrentProcess().Handle, 0x28, out var token))
+        {
+            var right = new TOKEN_PRIVILEGES { Count = 1, Attributes = 2 };
+            if (LookupPrivilegeValueW(null, "SeShutdownPrivilege", out right.Id)) AdjustTokenPrivileges(token, false, ref right, 0, 0, 0);
+            CloseHandle(token);
+        }
+        if (!SetSuspendState(false, false, false)) ScreensOff();
+    }
+
+    public static void ScreensOff() => PostMessageW(0xFFFF, WM_SYSCOMMAND, 0xF170, 2);
+
     [DllImport("advapi32.dll")] static extern bool GetTokenInformation(nint token, int cls, out int value, int size, out int needed);
 
     const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;

@@ -99,6 +99,8 @@ public sealed class ShareFile
             foreach (var b in page.Buttons.OfType<DeckButton>())
             {
                 Look($"{page.Name}: {b.Label ?? "button"}", b.Press, b.Hold, b.Fn?.Press, b.Turn);
+                if (b.Kind == "type") items.Add(new ReviewItem("Keyboard", $"{page.Name}: {b.Label ?? "keyboard"}", "Types whatever is typed on your devices"));
+                if (b.Kind == "pad") items.Add(new ReviewItem("Mouse", $"{page.Name}: {b.Label ?? "trackpad"}", "Moves and clicks the mouse from your devices"));
                 foreach (var o in b.Options ?? []) Look($"{page.Name}: {b.Label ?? "picker"}, {o.Label ?? "choice"}", o.Press);
             }
         foreach (var page in screen.DialPages)

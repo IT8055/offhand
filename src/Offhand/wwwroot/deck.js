@@ -13,7 +13,7 @@ const store = {
   get: (key, fallback = null) => { try { return JSON.parse(localStorage.getItem('offhand.' + key + suffix)) ?? fallback; } catch { return fallback; } },
   set: (key, value) => { try { localStorage.setItem('offhand.' + key + suffix, JSON.stringify(value)); } catch { /* private mode: works until the page closes */ } },
 };
-const options = { gesture: 'turn', haptics: true, sound: false, awake: true, theme: 'dark', overview: true, ...store.get('options', {}) };
+const options = { gesture: 'turn', haptics: true, sound: false, awake: true, theme: 'dark', overview: true, pointer: 1, ...store.get('options', {}) };
 
 // ---------------------------------------------------------------- connection
 
@@ -67,7 +67,8 @@ function connect() {
   };
 }
 
-const send = message => { if (channel && socket?.readyState === 1) socket.send(channel.seal(message)); };
+/** Says whether there was a connection to send it over. */
+const send = message => { if (!channel || socket?.readyState !== 1) return false; socket.send(channel.seal(message)); return true; };
 
 /** The only messages that are not encrypted: they agree on the keys for this connection. */
 function introduce(m) {
@@ -108,6 +109,8 @@ function receive(m) {
       $('offline').hidden = $('hello').hidden = true;
       $('deck').hidden = false;
       $('deck').classList.remove('away');
+      // A phone that was locked for a while comes back to the screen it was on.
+      if (store.get('quick')) send({ t: 'visit', id: store.get('quick') });
       break;
     case 'bye':
       refused = true;
@@ -116,8 +119,14 @@ function receive(m) {
       showHello('This device was removed on the PC. Scan the QR code again to connect it.');
       break;
     case 'icons': receiveIcons(m.items); break;
-    case 'screens': screens = m.items; break;
-    case 'focus': focus = m; showFocus(); break;
+    case 'screens': screens = m.items; drawQuick(); break;
+    case 'focus':
+      focus = m;
+      store.set('quick', m.quick ?? null);
+      kinds.typer.show(m.name);
+      showFocus();
+      drawQuick();
+      break;
     case 'screen': showScreen(m.screen ?? null); break;
     case 'page': dynamic.set(m.id, m.items); render(); break;
     case 'state': for (const [id, value] of Object.entries(m.values)) { values.set(id, value); views.get(id)?.forEach(v => v.update()); } break;
@@ -127,6 +136,7 @@ function receive(m) {
 }
 
 function showHello(text) {
+  kinds.typer.close();
   $('deck').hidden = $('offline').hidden = true;
   $('hello').hidden = false;
   $('hello-text').textContent = text ?? 'Open Offhand on your PC, choose Connect a device, and scan the QR code with this device\u2019s camera. You can also type the code.';
@@ -178,6 +188,20 @@ function showFocus() {
   $('who-name').textContent = screen?.name ?? 'Offhand';
   $('who-title').textContent = focus.pinned ? 'Always shown here' : focus.title || focus.name || '';
   $('who-icon').replaceChildren(iconElement(screen?.icon ?? focus.icon ?? 'app-window'));
+}
+
+/** Screens with a button of their own: one tap to get there, another to go back. */
+function drawQuick() {
+  $('quick').replaceChildren(...screens.filter(s => s.quick && s.id !== focus.pinned).slice(0, 3).map(s => {
+    const b = make('button', 'tool'), on = focus.quick === s.id;
+    b.append(iconElement(s.icon ?? 'layout-grid'));
+    b.style.setProperty('--c', s.color);
+    b.title = on ? 'Back to the program in front' : s.name;
+    b.setAttribute('aria-label', s.name);
+    b.setAttribute('aria-pressed', on);
+    b.onclick = () => { feedback(); send({ t: 'visit', id: on ? '' : s.id }); };
+    return b;
+  }));
 }
 
 function navigate(op, target) {
@@ -382,10 +406,22 @@ let lastLift = -1000;
 
 /** Tap, hold, repeat and hold-down. Swiping across a button changes the page instead of pressing it. */
 function press(el, b, usesFn) {
-  let start = null, timer = 0, repeat = 0, done = false;
+  let start = null, timer = 0, repeat = 0, done = false, calm = null;
   const momentary = () => usesFn() ? b.fn.momentary : b.momentary;
+  /** For a button that asks first: the second tap has to follow within three seconds. */
+  const ask = () => {
+    const words = el.querySelector('.lbl') ?? el.appendChild(make('span', 'lbl')), before = words.textContent;
+    words.textContent = 'Sure?';
+    el.classList.add('sure');
+    const timeout = setTimeout(() => calm?.(), 3000);
+    calm = () => { clearTimeout(timeout); calm = null; words.textContent = before; el.classList.remove('sure'); };
+  };
   const tap = () => {
     feedback();
+    if (b.confirm && !usesFn()) {
+      if (!calm) return ask();
+      calm();
+    }
     if (b.widget === 'stopwatch' && !usesFn()) return toggleWatch(b.id);
     send({ t: 'tap', id: b.id, fn: usesFn() });
   };
@@ -442,7 +478,11 @@ function press(el, b, usesFn) {
   el.addEventListener('contextmenu', e => e.preventDefault());
 }
 
-const kinds = createKinds({ make, send, feedback, register, values, store, sheet: $('sheet'), turn: (id, ticks) => queueTurn(id, ticks, false) });
+const kinds = createKinds({ make, send, feedback, register, values, store, sheet: $('sheet'), toast, turn: (id, ticks) => queueTurn(id, ticks, false),
+  pointerSpeed: () => options.pointer, padOf: () => controls().find(b => b?.kind === 'pad') });
+
+/** Every control on the screen that is shown. */
+const controls = () => screen?.pages.flatMap(p => p.buttons) ?? [];
 
 function toggleWatch(id) {
   const w = watches[id] ??= { total: 0, since: 0 };
@@ -758,6 +798,11 @@ function openSheet() {
     return s;
   };
   row('Dials', options.gesture === 'turn' ? 'Move your finger around the dial' : 'Slide up or right to turn it up', segment('gesture', [['turn', 'Turn'], ['slide', 'Slide']]));
+  if (controls().some(b => b?.kind === 'pad')) {
+    const speed = Object.assign(make('input'), { type: 'range', min: 0.4, max: 2.4, step: 0.1, value: options.pointer });
+    speed.oninput = () => { options.pointer = +speed.value; store.set('options', options); };
+    row('Pointer speed', 'For the trackpad', speed);
+  }
   if (navigator.vibrate) row('Vibrate', null, toggle('haptics'));
   row('Click sound', null, toggle('sound'));
   row('Keep the screen on', null, toggle('awake'));

@@ -22,6 +22,9 @@ public sealed class AppSettings
     public List<PairedDevice> Devices { get; set; } = [];
     public int[]? EditorBounds { get; set; }
 
+    /// <summary>The sound output that was last chosen for each combination of screens.</summary>
+    public Dictionary<string, string> SoundForScreens { get; set; } = [];
+
     /// <summary>Position of each dashboard window on this PC, by its number.</summary>
     public Dictionary<string, int[]> DeckBounds { get; set; } = [];
 }

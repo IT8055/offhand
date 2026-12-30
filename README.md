@@ -94,6 +94,22 @@ Dials can be round, a fader or a jog wheel. Turning one can press keys, scroll, 
 
 Write `{value}` in a command or text, and the number or colour goes in its place: `lamp --brightness {value}`. Every control, plain buttons too, can be up to four slots wide and four high.
 
+## A remote for the sofa
+
+<p align="center">
+  <img src="docs/remote.png" alt="Three phones: a trackpad with mouse buttons, a keyboard and volume; typing into Chrome with the phone's own keyboard under a trackpad; and choosing between a desk monitor and a TV." width="100%">
+</p>
+
+For a PC on the TV or across the room. In the editor, choose **New screen**, then **Remote**. Your devices get a button for it at the top. One tap opens it, whatever program is in front, and another tap goes back.
+
+- **Trackpad** with left and right buttons. Set the pointer speed on the phone, in the menu at the top right.
+- **Keyboard.** Type with your phone's own keyboard. Swipe typing, corrections and emoji work too. Esc, Tab, arrows, Ctrl, Alt and Shift are above it, and the trackpad stays in reach. The crossed-out eye hides what you type, and stops the phone from learning it.
+- **Web address** and **Find on page** press the shortcut and open the keyboard in one tap.
+- **Sound and screen.** Choose the speakers, the microphone, and the monitor or TV to use. Each screen remembers its speakers, so going to the TV moves the sound there too.
+- **Sleep** and **Close window** ask for a second tap.
+
+It is a screen like any other: change it, or use its controls on your own screens. They are in the editor under **Sliders and pickers**. Any screen can have a button at the top, and any button can ask for a second tap.
+
 ## On any screen
 
 <p align="center">
@@ -107,6 +123,7 @@ The page fills whatever it opens on. Connect as many devices as you like. Each o
 - **After a restart** your devices connect again by themselves. Turn on **Start with Windows** in Settings so Offhand is there when they do.
 - **If the PC gets a new network address**, scan the QR code again. To avoid that, reserve the PC's address in your router.
 - **Programs that run as administrator** ignore shortcuts from normal programs. Right-click the Offhand icon and choose **Restart as administrator** if you need to control one.
+- **The sign-in screen and Windows' own approval prompts** cannot be controlled. Windows keeps them away from programs like this one.
 - **Brightness** works on laptop screens, and on monitors that accept it over the cable (DDC/CI).
 - **If the phone goes to sleep**, set its auto-lock to a longer time. Offhand asks it to stay awake, but some phones ignore that.
 
@@ -114,8 +131,8 @@ The page fills whatever it opens on. Connect as many devices as you like. Each o
 
 - **Encrypted.** What you press, your screens, program names and window titles travel encrypted (AES-256-GCM), with new keys for every connection.
 - **The QR code holds the key**, which is never sent over the network. Treat a picture of it like a password. **Make a new code** stops old ones from adding devices, and removing a device shuts it out.
-- **Devices can only use what is on your screens.** They send which control you touched, and a number or a colour where a control needs one. They cannot send keys or commands of their own, and screens can only be edited on the PC.
-- **A trackpad lets a device move and click the mouse**, so it can do what a mouse can. There is none until you add one to a screen.
+- **Devices can only use what is on your screens.** They send which control you touched, and a number or a colour where a control needs one. They cannot send commands of their own, and screens can only be edited on the PC.
+- **A trackpad or keyboard on a screen gives more.** Any device you connected can then do what a mouse and keyboard can. There is none until you add one, or the Remote.
 - **Use it on networks you trust**, and do not forward its port to the internet. The empty web page itself is sent over plain http, because phones warn about https pages from a PC at home. It is the same for everyone, so somebody listening learns that you use Offhand, not what you do. Somebody who can also change traffic on your network could send your phone a fake page.
 - **No account and no tracking.** The only thing Offhand looks up on the internet is the newest version number, on GitHub. You can turn that off in Settings.
 

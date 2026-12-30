@@ -71,7 +71,7 @@ public sealed class TrayApp : ApplicationContext
             _services = new AppServices
             {
                 Store = store, Tracker = tracker, Input = input, Audio = audio, Brightness = brightness, Catalog = catalog,
-                Runner = runner, Pairing = pairing, Hub = new DeckHub(store, tracker, runner, audio, catalog, pairing),
+                Runner = runner, Pairing = pairing, Hub = new DeckHub(store, tracker, runner, audio, catalog, pairing, new PcChoices(new PcDevices(audio), store)),
                 Dialogs = new Dialogs(OnUiThread, () => _editor),
                 ShowDeckWindow = () => _ui.Post(_ => ShowDeck(), null), LocalOnly = _options.LocalOnly,
             };

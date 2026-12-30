@@ -23,16 +23,18 @@ public sealed class DeckHub
     public AppCatalog Catalog { get; }
     public SystemStats Stats { get; } = new();
     public Pairing Pairing { get; }
+    public PcChoices Choices { get; }
 
     /// <summary>For the editor: something is worth showing live. Arguments are the event name and its data.</summary>
     public event Action<string, object>? Activity;
 
-    public DeckHub(Store store, ForegroundTracker tracker, ActionRunner runner, AudioService audio, AppCatalog catalog, Pairing pairing)
+    public DeckHub(Store store, ForegroundTracker tracker, ActionRunner runner, AudioService audio, AppCatalog catalog, Pairing pairing, PcChoices choices)
     {
-        (Store, Tracker, Runner, Audio, Catalog, Pairing) = (store, tracker, runner, audio, catalog, pairing);
+        (Store, Tracker, Runner, Audio, Catalog, Pairing, Choices) = (store, tracker, runner, audio, catalog, pairing, choices);
         tracker.Changed += () => Task.Run(Refresh);
         store.ScreenChanged += _ => Refresh();
-        runner.StateChanged += () => { foreach (var s in _sessions.Keys) s.WakeState(); };
+        runner.StateChanged += WakeAll;
+        choices.Changed += WakeAll;
         pairing.DevicesChanged += () =>
         {
             foreach (var s in _sessions.Keys)
@@ -40,6 +42,8 @@ public sealed class DeckHub
             Activity?.Invoke("devices", ConnectedIds());
         };
     }
+
+    void WakeAll() { foreach (var s in _sessions.Keys) s.WakeState(); }
 
     /// <summary>The screen a device should show while it follows the program in front.</summary>
     public DeckScreen? ScreenFor(string deviceId)

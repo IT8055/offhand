@@ -120,6 +120,22 @@ public sealed class InputInjector
         }
     }
 
+    /// <summary>Takes back characters that were typed before.</summary>
+    public void Backspace(int count)
+    {
+        const ushort backspace = 0x08;
+        lock (_gate)
+        {
+            var layout = TargetLayout();
+            // In small groups, like typing: a pause after each one would make clearing a line take seconds.
+            for (; count > 0; count -= 8)
+            {
+                Send(Enumerable.Range(0, Math.Min(count, 8)).SelectMany(_ => new[] { Key(backspace, layout, false), Key(backspace, layout, true) }));
+                Thread.Sleep(4);
+            }
+        }
+    }
+
     public void MouseButton(string button, bool down)
     {
         var (downFlag, upFlag, data) = button switch

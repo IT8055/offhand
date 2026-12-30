@@ -64,4 +64,48 @@ public class StoreTests
         var second = t.Add("Second", [], s => s.IsDefault = true);
         Assert.Equal(second.Id, Assert.Single(t.Store.Screens, s => s.IsDefault).Id);
     }
+
+    [Fact]
+    public async Task Saving_waits_for_another_program_that_has_the_file_open()
+    {
+        using var t = new TempStore();
+        var screen = t.Add("Before", []);
+        // The way a virus scanner holds a file: others may read it, but not replace it.
+        var held = File.Open(Path.Combine(t.Store.ScreensDir, screen.Id + ".json"), FileMode.Open, FileAccess.Read, FileShare.Read);
+        var release = Task.Run(async () => { await Task.Delay(150); held.Dispose(); });
+        var changed = screen.Clone();
+        changed.Name = "After";
+        t.Store.Save(changed);
+        await release;
+        Assert.Equal("After", t.Reopen().Get(screen.Id)?.Name);
+    }
+
+    [Fact]
+    public void A_file_that_stays_open_is_reported_and_keeps_its_old_content()
+    {
+        using var t = new TempStore();
+        var screen = t.Add("Before", []);
+        using (File.Open(Path.Combine(t.Store.ScreensDir, screen.Id + ".json"), FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            var changed = screen.Clone();
+            changed.Name = "After";
+            Assert.ThrowsAny<Exception>(() => t.Store.Save(changed));
+        }
+        Assert.Equal("Before", t.Reopen().Get(screen.Id)?.Name);
+    }
+
+    [Fact]
+    public void Adding_one_picture_from_many_places_stores_it_once()
+    {
+        using var t = new TempStore();
+        byte[] picture = [0x89, 0x50, 0x4E, 0x47, .. Enumerable.Repeat((byte)7, 200_000)];
+        var ids = new string[16];
+        Parallel.For(0, ids.Length, i =>
+        {
+            ids[i] = t.Store.Images.Add(picture);
+            Assert.Equal(picture.Length, t.Store.Images.Read(ids[i][4..])?.Length);
+        });
+        Assert.Single(ids.Distinct());
+        Assert.Single(Directory.GetFiles(Path.Combine(t.Store.Root, "images")));
+    }
 }

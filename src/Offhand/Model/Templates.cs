@@ -15,6 +15,10 @@ public sealed class Template
     public string Icon { get; set; } = "app-window";
     public List<string> Apps { get; set; } = [];
     public bool IsDefault { get; set; }
+    public bool Quick { get; set; }
+
+    /// <summary>One line for a set that is not for one program, shown when the user makes a new screen.</summary>
+    public string? Hint { get; set; }
     public List<TemplatePage> Pages { get; set; } = [];
     public List<TemplatePage> DialPages { get; set; } = [];
 
@@ -29,6 +33,7 @@ public sealed class TemplatePage
     public string? Dynamic { get; set; }
     public bool Folder { get; set; }
     public int? Slots { get; set; }
+    public int? Columns { get; set; }
 
     /// <summary>Name of the dial page that belongs with this button page.</summary>
     public string? Dials { get; set; }
@@ -47,7 +52,7 @@ public static class Templates
     {
         var screen = new DeckScreen
         {
-            Name = t.Name, Color = t.Color, Icon = "lucide:" + t.Icon, Apps = [.. t.Apps], IsDefault = t.IsDefault,
+            Name = t.Name, Color = t.Color, Icon = "lucide:" + t.Icon, Apps = [.. t.Apps], IsDefault = t.IsDefault, Quick = t.Quick,
             DialPages = t.DialPages.Select(p => new DialPage
             {
                 Name = p.Name, View = p.View ?? "knobs", Dynamic = p.Dynamic, Dials = p.Items.Select(Dial).ToList(),
@@ -55,7 +60,7 @@ public static class Templates
         };
         screen.Pages = t.Pages.Select(p => new ButtonPage
         {
-            Name = p.Name, Dynamic = p.Dynamic, Folder = p.Folder, Slots = p.Slots ?? Math.Max(12, p.Items.Count),
+            Name = p.Name, Dynamic = p.Dynamic, Folder = p.Folder, Slots = p.Slots ?? Math.Max(12, p.Items.Count), Columns = p.Columns ?? 0,
             DialPageId = p.Dials is null ? null : screen.DialPages.FirstOrDefault(d => d.Name == p.Dials)?.Id,
             Buttons = p.Items.Select(Button).ToList(),
         }).ToList();

@@ -6,12 +6,18 @@ namespace Offhand.Win;
 
 public sealed record Level(double Volume, bool Muted);
 public sealed record AudioApp(string Key, string Name, string? Path, Level Level);
+public sealed record SoundDevice(string Id, string Name, bool InUse);
 
 /// <summary>Volume and mute for the speakers, the microphone and each program that plays sound.</summary>
 public sealed class AudioService : IDisposable
 {
     readonly object _gate = new();
     readonly MMDeviceEnumerator _devices = new();
+
+    // Listing devices is slow, so it has its own connection and never holds up a volume change.
+    readonly object _listGate = new();
+    readonly MMDeviceEnumerator _listed = new();
+    readonly Dictionary<string, string> _names = [];
 
     /// <summary>
     /// Reads a level. The target is "master", "mic", "system" (Windows sounds) or an executable name.
@@ -59,6 +65,50 @@ public sealed class AudioService : IDisposable
             catch (COMException) { }
             return apps.Values.OrderBy(a => a.Key == "system" ? 1 : 0).ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         }
+    }
+
+    /// <summary>The speakers and headphones, or the microphones, that are connected.</summary>
+    public List<SoundDevice> Devices(bool input)
+    {
+        lock (_listGate)
+        {
+            var flow = input ? DataFlow.Capture : DataFlow.Render;
+            string? now = null;
+            if (_listed.HasDefaultAudioEndpoint(flow, Role.Multimedia))
+                using (var used = _listed.GetDefaultAudioEndpoint(flow, Role.Multimedia)) now = used.ID;
+            var list = new List<SoundDevice>();
+            foreach (var device in _listed.EnumerateAudioEndPoints(flow, DeviceState.Active))
+                using (device)
+                {
+                    // Asking for the name is the slow part. A renamed device shows its new name after a restart.
+                    if (!_names.TryGetValue(device.ID, out var name)) _names[device.ID] = name = device.FriendlyName;
+                    list.Add(new SoundDevice(device.ID, name, device.ID == now));
+                }
+            return list;
+        }
+    }
+
+    /// <summary>Makes a device the one Windows uses, for programs and for calls.</summary>
+    public void UseDevice(string id)
+    {
+        lock (_listGate)
+        {
+            var policy = (IPolicyConfig)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("870AF99C-171D-4F9E-AF0D-E63DF40C2BC9"), true)!)!;
+            try
+            {
+                for (uint role = 0; role < 3; role++) Marshal.ThrowExceptionForHR(policy.SetDefaultEndpoint(id, role));
+            }
+            finally { Marshal.ReleaseComObject(policy); }
+        }
+    }
+
+    /// <summary>The part of Windows behind its own list of sound devices. Only the last function is used.</summary>
+    [ComImport, Guid("F8679F50-850A-41CF-9C72-430F290290C8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IPolicyConfig
+    {
+        void Unused1(); void Unused2(); void Unused3(); void Unused4(); void Unused5();
+        void Unused6(); void Unused7(); void Unused8(); void Unused9(); void Unused10();
+        [PreserveSig] int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string id, uint role);
     }
 
     static string NameOf(string key, string? path)
@@ -143,5 +193,6 @@ public sealed class AudioService : IDisposable
     public void Dispose()
     {
         lock (_gate) _devices.Dispose();
+        lock (_listGate) _listed.Dispose();
     }
 }

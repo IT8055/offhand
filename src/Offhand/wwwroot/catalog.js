@@ -25,6 +25,10 @@ export const buttonGroups = [
     { kind: 'picker', label: 'Choices', icon: 'columns-3', hint: 'Choose one, side by side', wide: 3, view: 'row', options: [{ label: 'First', press: keys('') }, { label: 'Second', press: keys('') }, { label: 'Third', press: keys('') }] },
     { kind: 'color', label: 'Colour', icon: 'palette', hint: 'Pick a colour and type its code', press: { type: 'text', text: '{value}' } },
     { kind: 'pad', label: 'Trackpad', icon: 'mouse-pointer-2', hint: 'Move the mouse, tap and scroll', wide: 3, tall: 2 },
+    { kind: 'type', label: 'Keyboard', icon: 'keyboard', hint: 'Type with the keyboard of your phone' },
+    { kind: 'picker', source: 'output', label: 'Sound', icon: 'volume-2', hint: 'Choose the speakers or headphones', wide: 2 },
+    { kind: 'picker', source: 'input', label: 'Microphone', icon: 'mic', hint: 'Choose the microphone', wide: 2 },
+    { kind: 'picker', source: 'display', label: 'Screen', icon: 'monitor', hint: 'Choose the monitor or TV to use', wide: 2 },
   ] },
   { name: 'Sound and media', items: [
     { label: 'Play or pause', icon: 'play', press: { type: 'media', op: 'playPause' } },

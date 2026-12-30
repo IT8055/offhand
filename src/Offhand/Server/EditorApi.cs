@@ -36,7 +36,7 @@ static class EditorApi
             Settings = SettingsView(s),
             Templates = Templates.All.Select(t => new
             {
-                t.Id, t.Name, t.Color, t.Icon, t.Apps, t.IsDefault,
+                t.Id, t.Name, t.Color, t.Icon, t.Apps, t.IsDefault, t.Hint,
                 Buttons = t.Pages.SelectMany(p => p.Items).Concat(t.More).Select(Templates.Button).OfType<DeckButton>(),
                 Dials = t.DialPages.SelectMany(p => p.Items).Select(Templates.Dial).OfType<DeckDial>(),
             }),

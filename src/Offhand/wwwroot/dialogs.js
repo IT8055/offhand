@@ -63,6 +63,12 @@ export function NewScreenDialog({ templates, screens, addScreen, close }) {
   const [app, setApp] = useState(null);
   const [busy, setBusy] = useState(false);
   const template = app && templates.find(t => t.apps.includes(app.exe));
+  const ready = templates.filter(t => !t.apps.length && !t.isDefault);
+  async function addReady(t) {
+    setBusy(true);
+    try { await addScreen(await api('/screens/template/' + t.id, { method: 'POST' }), `${t.name} added. Your devices have a button for it at the top.`); }
+    catch (e) { toast(e.message, true); setBusy(false); }
+  }
   async function create(kind) {
     setBusy(true);
     try {
@@ -80,6 +86,7 @@ export function NewScreenDialog({ templates, screens, addScreen, close }) {
       ${app ? html`${template && html`<button class="soft" disabled=${busy} onClick=${() => create('blank')}>Start empty</button>`}
         <button class="primary" disabled=${busy} onClick=${() => create(template ? 'template' : 'blank')}>${template ? `Use the ${template.name} set` : `Create for ${app.name}`}</button>`
       : html`<button class="primary" disabled=${busy} onClick=${() => create('blank')}>Create without a program</button>`}`}>
+      ${ready.map(t => html`<button type="button" class="ready" key=${t.id} disabled=${busy} onClick=${() => addReady(t)}><${Icon} name=${t.icon} style=${{ color: t.color }} /><span><b>${t.name}</b><small>${t.hint}</small></span><${Icon} name="plus" /></button>`)}
       <p class="lead">Which program is it for? The screen appears on your devices whenever that program is in front.</p>
       <${ProgramList} choose=${setApp} chosen=${app} />
       ${taken && html`<p class="tip">"${taken.name}" already opens with ${app.exe}. With two screens for one program, use the window title or devices to tell them apart.</p>`}

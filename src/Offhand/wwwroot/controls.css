@@ -34,6 +34,7 @@
 .tile .more { position: absolute; right: 9px; top: 9px; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); }
 .tile .into { position: absolute; right: 7px; top: 7px; width: 14px; height: 14px; color: var(--muted); }
 .tile.on { background: color-mix(in oklab, var(--c) 26%, var(--surface)); box-shadow: inset 0 0 0 2px var(--c); }
+.tile.sure { background: color-mix(in oklab, #F2606B 46%, var(--surface)); box-shadow: inset 0 0 0 2px #F2606B; }
 .tile.down { transform: scale(.955); background: color-mix(in oklab, var(--c) 34%, var(--surface)); transition-duration: .03s; }
 
 /* Dials */
